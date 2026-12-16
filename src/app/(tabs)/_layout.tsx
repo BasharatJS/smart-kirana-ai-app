@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/ui/glass';
@@ -86,9 +86,11 @@ function GlassTabBar({ children, style, ...props }: TabListProps) {
   const insets = useSafeAreaInsets();
   return (
     <View {...props} style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 8) + 8 }}>
-      <Glass radius={28} className="flex-row items-center justify-around px-2 py-2">
+      {/* Glass is only the background: it clips (rounded corners), so the raised mic must sit outside it. */}
+      <Glass radius={28} style={StyleSheet.absoluteFill} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8, paddingVertical: 8 }}>
         {children}
-      </Glass>
+      </View>
     </View>
   );
 }
