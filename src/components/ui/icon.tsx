@@ -41,6 +41,10 @@ const ICONS = {
   print: { ios: 'printer.fill', android: 'print', web: 'print' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   pdf: { ios: 'doc.richtext.fill', android: 'picture_as_pdf', web: 'picture_as_pdf' },
+  menu: { ios: 'line.3.horizontal', android: 'menu', web: 'menu' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
+  settings: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
+  link: { ios: 'arrow.up.right.square.fill', android: 'open_in_new', web: 'open_in_new' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

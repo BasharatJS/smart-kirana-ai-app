@@ -17,6 +17,7 @@ import { listCustomers } from '@/db/queries';
 import { createBill, searchProducts } from '@/db/repos/bills';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { formatINR, toPaise } from '@/lib/money';
+import { useProductName, useT } from '@/i18n';
 import { useAppStore } from '@/store/app-store';
 import { draftTotals, qtyStep, useBillDraft, type DraftItem, type DraftPayMode } from '@/store/bill-draft';
 import { C, GRADIENTS } from '@/theme/colors';
@@ -24,6 +25,8 @@ import { C, GRADIENTS } from '@/theme/colors';
 const NO_INPUT_OUTLINE = { outlineStyle: 'none' } as object;
 
 export default function NewBill() {
+  const t = useT();
+  const pname = useProductName();
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
   const bumpData = useAppStore((s) => s.bumpData);
@@ -70,14 +73,14 @@ export default function NewBill() {
         contentContainerClassName="gap-4 px-4"
         showsVerticalScrollIndicator={false}>
         <TopBar
-          subtitle={draft.source === 'barcode' ? 'Barcode bill' : 'Naya bill'}
-          title="Bill banao"
+          subtitle={draft.source === 'barcode' ? t.newBill.subtitleBarcode : t.newBill.subtitle}
+          title={t.newBill.title}
           fallback="/bill"
           right={
             <Press onPress={() => router.push('/scan')}>
               <LinearGradient colors={GRADIENTS.stock} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Icon name="scan" size={18} color="white" />
-                <Text className="font-bold text-white">Scan</Text>
+                <Text className="font-bold text-white">{t.newBill.scan}</Text>
               </LinearGradient>
             </Press>
           }
@@ -88,10 +91,10 @@ export default function NewBill() {
           <Glass className="flex-row items-center gap-3 p-3.5" interactive>
             {customer ? <Avatar name={customer.name} size={40} /> : <IconBubble name="person" colors={['#A8A29E', '#78716C']} size={40} />}
             <View className="flex-1">
-              <Text className="text-xs font-semibold uppercase tracking-wide text-stone-500">Customer</Text>
-              <Text className="text-base font-bold text-ink">{customer ? (customer.nickname ?? customer.name) : 'Walk-in customer'}</Text>
+              <Text className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t.newBill.customer}</Text>
+              <Text className="text-base font-bold text-ink">{customer ? (customer.nickname ?? customer.name) : t.common.walkIn}</Text>
             </View>
-            {customer && customer.balance_paise > 0 ? <Chip label={`${formatINR(customer.balance_paise)} baaki`} tone="credit" /> : null}
+            {customer && customer.balance_paise > 0 ? <Chip label={t.newBill.due(formatINR(customer.balance_paise))} tone="credit" /> : null}
             <Icon name="chevron" size={16} color={C.muted} />
           </Glass>
         </Press>
@@ -101,7 +104,7 @@ export default function NewBill() {
             <Glass className="p-2">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 4 }}>
                 <CustomerChip
-                  label="Walk-in"
+                  label={t.newBill.walkIn}
                   active={!draft.customerId}
                   onPress={() => {
                     draft.setCustomer(null);
@@ -125,7 +128,7 @@ export default function NewBill() {
         ) : null}
 
         {/* Add items */}
-        <SearchField value={query} onChangeText={setQuery} placeholder="Item jodein — chini, sakhar, maggi…" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t.newBill.search} />
         {results && results.length ? (
           <Glass className="px-3 py-1">
             {results.map((p, i) => (
@@ -138,9 +141,9 @@ export default function NewBill() {
                 }}>
                 <View className={`flex-row items-center gap-3 py-2.5 ${i ? 'border-t border-stone-900/5' : ''}`}>
                   <View className="flex-1">
-                    <Text className="font-semibold text-ink">{p.name}</Text>
+                    <Text className="font-semibold text-ink">{pname(p)}</Text>
                     <Text className="text-xs text-stone-500">
-                      {formatINR(p.price_paise)}/{p.unit} · stock {fmt(p.stock_qty)}
+                      {formatINR(p.price_paise)}/{p.unit} · {t.newBill.stockShort(fmt(p.stock_qty))}
                     </Text>
                   </View>
                   <Icon name="plus" size={20} color={C.marigold} />
@@ -151,16 +154,16 @@ export default function NewBill() {
         ) : null}
 
         {/* Items */}
-        <SectionTitle action={draft.items.length ? <Chip label={`${draft.items.length} items`} /> : null}>Saaman</SectionTitle>
+        <SectionTitle action={draft.items.length ? <Chip label={t.newBill.itemsCount(draft.items.length)} /> : null}>{t.newBill.items}</SectionTitle>
         {draft.items.length === 0 ? (
           <Glass className="items-center gap-2 p-6">
             <IconBubble name="receipt" colors={['#FDBA74', '#F97316']} size={48} />
-            <Text className="text-center text-stone-500">Upar search karein ya barcode scan karein</Text>
+            <Text className="text-center text-stone-500">{t.newBill.emptyItems}</Text>
           </Glass>
         ) : (
           draft.items.map((it) => (
             <Animated.View key={it.key} entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} layout={LinearTransition}>
-              <ItemRow item={it} />
+              <ItemRow item={it} onlyStock={t.newBill.onlyStock} />
             </Animated.View>
           ))
         )}
@@ -168,9 +171,9 @@ export default function NewBill() {
         {/* Totals + payment */}
         {draft.items.length ? (
           <Glass className="gap-3 p-4">
-            <Line label="Subtotal" value={formatINR(totals.subtotal)} />
+            <Line label={t.newBill.subtotal} value={formatINR(totals.subtotal)} />
             <View className="flex-row items-center justify-between">
-              <Text className="text-stone-600">Discount</Text>
+              <Text className="text-stone-600">{t.newBill.discount}</Text>
               <View className="flex-row items-center gap-1">
                 <Text className="text-stone-400">₹</Text>
                 <TextInput
@@ -185,7 +188,7 @@ export default function NewBill() {
             </View>
             <View className="h-px bg-stone-900/10" />
             <View className="flex-row items-end justify-between">
-              <Text className="text-base font-bold text-ink">Total</Text>
+              <Text className="text-base font-bold text-ink">{t.newBill.total}</Text>
               <Text className="text-3xl font-extrabold text-ink">{formatINR(totals.total)}</Text>
             </View>
 
@@ -194,23 +197,23 @@ export default function NewBill() {
               onChange={(m) => {
                 if (m === 'udhaar' && !draft.customerId) {
                   setPickCustomer(true);
-                  setError('Udhaar ke liye pehle customer chunein');
+                  setError(t.newBill.needCustomer);
                   return;
                 }
                 setError(null);
                 draft.setPayMode(m);
               }}
               options={[
-                { value: 'cash', label: 'Cash' },
-                { value: 'upi', label: 'UPI' },
-                { value: 'udhaar', label: 'Udhaar' },
+                { value: 'cash', label: t.common.cash },
+                { value: 'upi', label: t.common.upi },
+                { value: 'udhaar', label: t.common.udhaar },
               ]}
             />
 
             {draft.payMode === 'udhaar' ? (
               <View className="gap-2 rounded-2xl bg-red-500/5 p-3">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-stone-600">Abhi diya (optional)</Text>
+                  <Text className="text-stone-600">{t.newBill.paidNow}</Text>
                   <TextInput
                     value={draft.paidNowPaise ? String(draft.paidNowPaise / 100) : ''}
                     onChangeText={(t) => draft.setPaidNow(toPaise(Number(t.replace(/[^0-9.]/g, '')) || 0))}
@@ -220,7 +223,7 @@ export default function NewBill() {
                     style={NO_INPUT_OUTLINE}
                   />
                 </View>
-                <Line label="Khate mein judega" value={formatINR(totals.udhaar)} tone="credit" />
+                <Line label={t.newBill.toKhata} value={formatINR(totals.udhaar)} tone="credit" />
               </View>
             ) : null}
           </Glass>
@@ -235,12 +238,12 @@ export default function NewBill() {
           <Press onPress={save} disabled={saving}>
             <LinearGradient colors={GRADIENTS.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: 22, paddingVertical: 16, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View>
-                <Text className="text-xs font-semibold text-white/80">{totals.udhaar > 0 ? `${formatINR(totals.udhaar)} udhaar` : draft.payMode.toUpperCase()}</Text>
+                <Text className="text-xs font-semibold text-white/80">{totals.udhaar > 0 ? t.newBill.udhaarAmt(formatINR(totals.udhaar)) : t.common[draft.payMode].toUpperCase()}</Text>
                 <Text className="text-xl font-extrabold text-white">{formatINR(totals.total)}</Text>
               </View>
               <View className="flex-row items-center gap-2">
                 {saving ? <ActivityIndicator color="white" /> : <Icon name="check" size={20} color="white" />}
-                <Text className="text-base font-bold text-white">Bill save karein</Text>
+                <Text className="text-base font-bold text-white">{t.newBill.save}</Text>
               </View>
             </LinearGradient>
           </Press>
@@ -250,7 +253,7 @@ export default function NewBill() {
   );
 }
 
-function ItemRow({ item }: { item: DraftItem }) {
+function ItemRow({ item, onlyStock }: { item: DraftItem; onlyStock: (q: string) => string }) {
   const { setQty, setPrice, remove } = useBillDraft();
   const step = qtyStep(item.unit);
   const overStock = item.stockQty !== null && item.qty > item.stockQty;
@@ -286,7 +289,7 @@ function ItemRow({ item }: { item: DraftItem }) {
           </Text>
           <Stepper label="+" onPress={() => setQty(item.key, item.qty + step)} />
         </View>
-        {overStock ? <Chip label={`Stock sirf ${fmt(item.stockQty!)}`} tone="warn" icon="warning" /> : null}
+        {overStock ? <Chip label={onlyStock(fmt(item.stockQty!))} tone="warn" icon="warning" /> : null}
       </View>
     </Glass>
   );

@@ -11,14 +11,10 @@ import { Backdrop, ScreenHeader, TAB_BAR_SPACE } from '@/components/ui/screen';
 import { SearchField, Segmented } from '@/components/ui/search-field';
 import { listProducts, type ProductRow, type StockFilter } from '@/db/queries';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useProductName, useT } from '@/i18n';
+import type { Strings } from '@/i18n/strings';
 import { formatINR } from '@/lib/money';
 
-const FILTERS: { value: StockFilter; label: string }[] = [
-  { value: 'all', label: 'Sab' },
-  { value: 'low', label: 'Kam' },
-  { value: 'expiring', label: 'Expiry' },
-  { value: 'dead', label: 'Dead' },
-];
 
 const CATEGORY: Record<string, { icon: IconName; colors: readonly [string, string] }> = {
   staples: { icon: 'stock', colors: ['#F59E0B', '#EA580C'] },
@@ -33,6 +29,13 @@ const CATEGORY: Record<string, { icon: IconName; colors: readonly [string, strin
 };
 
 export default function Stock() {
+  const t = useT();
+  const FILTERS: { value: StockFilter; label: string }[] = [
+    { value: 'all', label: t.stock.all },
+    { value: 'low', label: t.stock.low },
+    { value: 'expiring', label: t.stock.expiry },
+    { value: 'dead', label: t.stock.dead },
+  ];
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<StockFilter>('all');
   const [search, setSearch] = useState('');
@@ -42,8 +45,8 @@ export default function Stock() {
 
   const header = (
     <View className="gap-4 pb-3">
-      <ScreenHeader subtitle={`${items.length} items · maal ${formatINR(value)}`} title="Stock" />
-      <SearchField value={search} onChangeText={setSearch} placeholder="Item, brand ya barcode…" />
+      <ScreenHeader menu subtitle={t.stock.subtitle(items.length, formatINR(value))} title={t.stock.title} />
+      <SearchField value={search} onChangeText={setSearch} placeholder={t.stock.search} />
       <Segmented value={filter} onChange={setFilter} options={FILTERS} />
     </View>
   );
@@ -61,21 +64,22 @@ export default function Stock() {
         ListEmptyComponent={
           data && filter === 'all' && !search ? (
             <Glass>
-              <EmptyState icon="stock" title="Stock khaali hai" body="Demo store load karke inventory dekhiye.">
+              <EmptyState icon="stock" title={t.stock.emptyTitle} body={t.stock.emptyBody}>
                 <LoadDemoButton />
               </EmptyState>
             </Glass>
           ) : data ? (
-            <Text className="py-10 text-center text-stone-500">Is filter mein kuch nahi mila 👍</Text>
+            <Text className="py-10 text-center text-stone-500">{t.stock.noneInFilter}</Text>
           ) : null
         }
-        renderItem={({ item }) => <ProductRowView p={item} />}
+        renderItem={({ item }) => <ProductRowView p={item} t={t} />}
       />
     </View>
   );
 }
 
-function ProductRowView({ p }: { p: ProductRow }) {
+function ProductRowView({ p, t }: { p: ProductRow; t: Strings }) {
+  const pname = useProductName();
   const cat = CATEGORY[p.category] ?? CATEGORY.staples;
   const low = p.stock_qty <= p.low_stock_at;
   const full = Math.max(p.low_stock_at * 4, p.stock_qty, 1);
@@ -90,11 +94,11 @@ function ProductRowView({ p }: { p: ProductRow }) {
         <IconBubble name={cat.icon} colors={cat.colors} size={42} />
         <View className="flex-1">
           <Text className="font-bold text-ink" numberOfLines={1}>
-            {p.name}
+            {pname(p)}
           </Text>
           <Text className="text-xs text-stone-500">
             {formatINR(p.price_paise)}/{p.unit}
-            {p.name_mr ? ` · ${p.name_mr}` : ''} · 15 din mein {Math.round(p.sold_15d)} bika
+             · {t.stock.sold15(Math.round(p.sold_15d))}
           </Text>
         </View>
         <View className="items-end">
@@ -107,9 +111,9 @@ function ProductRowView({ p }: { p: ProductRow }) {
       </View>
       {low || dead || (daysToExpiry !== null && daysToExpiry <= 30) ? (
         <View className="flex-row flex-wrap gap-2">
-          {low ? <Chip label="Stock kam" tone="credit" icon="warning" /> : null}
-          {daysToExpiry !== null && daysToExpiry <= 30 ? <Chip label={`${daysToExpiry} din mein expiry`} tone="warn" icon="clock" /> : null}
-          {dead ? <Chip label="Dead stock" tone="ai" icon="snow" /> : null}
+          {low ? <Chip label={t.stock.lowChip} tone="credit" icon="warning" /> : null}
+          {daysToExpiry !== null && daysToExpiry <= 30 ? <Chip label={t.stock.expiryChip(daysToExpiry)} tone="warn" icon="clock" /> : null}
+          {dead ? <Chip label={t.stock.deadChip} tone="ai" icon="snow" /> : null}
         </View>
       ) : null}
     </Glass>

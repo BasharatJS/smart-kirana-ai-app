@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { AppDrawer } from '@/components/app-drawer';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db/migrations';
 import { C } from '@/theme/colors';
 
@@ -21,10 +22,13 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <StatusBar style="dark" />
         <WebDeviceFrame>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream } }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="customer/[id]" options={{ animation: 'slide_from_right' }} />
-          </Stack>
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="customer/[id]" options={{ animation: 'slide_from_right' }} />
+            </Stack>
+            <AppDrawer />
+          </View>
         </WebDeviceFrame>
       </ThemeProvider>
     </SQLiteProvider>

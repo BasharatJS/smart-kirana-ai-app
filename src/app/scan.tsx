@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Press } from '@/components/ui/press';
 import { findProductByBarcode, listBarcodedProducts } from '@/db/repos/bills';
 import { useDbQuery } from '@/hooks/use-db-query';
+import { useProductName, useT } from '@/i18n';
 import { formatINR } from '@/lib/money';
 import { useBillDraft } from '@/store/bill-draft';
 import { C } from '@/theme/colors';
@@ -24,6 +25,8 @@ const SAME_CODE_COOLDOWN_MS = 1500;
  * Web and denied-permission cases fall back to typing a code or tapping a demo barcode.
  */
 export default function Scan() {
+  const t = useT();
+  const pname = useProductName();
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
   const [permission, requestPermission] = useCameraPermissions();
@@ -47,10 +50,10 @@ export default function Scan() {
       addProduct(p);
       setSource('barcode');
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setToast({ id: now, text: `+ ${p.name} · ${formatINR(p.price_paise)}`, ok: true });
+      setToast({ id: now, text: `+ ${pname(p)} · ${formatINR(p.price_paise)}`, ok: true });
     } else {
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-      setToast({ id: now, text: `Barcode ${code} inventory mein nahi hai`, ok: false });
+      setToast({ id: now, text: t.scan.notFound(code), ok: false });
     }
   };
 
@@ -82,7 +85,7 @@ export default function Scan() {
         </View>
         {!granted ? (
           <Text className="mt-6 px-10 text-center text-white/70">
-            {Platform.OS === 'web' ? 'Browser camera se scan karein, ya neeche demo barcode dabayein' : 'Camera permission chahiye'}
+            {Platform.OS === 'web' ? t.scan.hintWeb : t.scan.needPermission}
           </Text>
         ) : null}
       </View>
@@ -94,7 +97,7 @@ export default function Scan() {
             <Icon name="back" size={20} color="white" />
           </Glass>
         </Press>
-        <Text className="text-lg font-bold text-white">Barcode scan</Text>
+        <Text className="text-lg font-bold text-white">{t.scan.title}</Text>
         {granted && Platform.OS !== 'web' ? (
           <Press onPress={() => setTorch((t) => !t)}>
             <Glass radius={22} className="h-11 w-11 items-center justify-center" variant="clear" tint={torch ? C.saffron : undefined}>
@@ -123,7 +126,7 @@ export default function Scan() {
             <Press onPress={requestPermission}>
               <View className="flex-row items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3">
                 <Icon name="scan" size={18} color="white" />
-                <Text className="font-bold text-white">Camera chalu karein</Text>
+                <Text className="font-bold text-white">{t.scan.enable}</Text>
               </View>
             </Press>
           ) : null}
@@ -133,7 +136,7 @@ export default function Scan() {
               value={manual}
               onChangeText={setManual}
               onSubmitEditing={() => manual && handleCode(manual)}
-              placeholder="Barcode number likhein"
+              placeholder={t.scan.manual}
               placeholderTextColor="#A8A29E"
               keyboardType="number-pad"
               className="flex-1 rounded-xl bg-white/80 px-3 py-2.5 text-ink"
@@ -141,14 +144,14 @@ export default function Scan() {
             />
             <Press onPress={() => manual && handleCode(manual)}>
               <View className="rounded-xl bg-ink px-4 py-2.5">
-                <Text className="font-bold text-white">Add</Text>
+                <Text className="font-bold text-white">{t.scan.add}</Text>
               </View>
             </Press>
           </View>
 
           {demoCodes?.length ? (
             <View className="gap-1.5">
-              <Text className="text-xs font-semibold uppercase tracking-wide text-stone-500">Demo barcodes — tap to scan</Text>
+              <Text className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t.scan.demo}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {demoCodes.map((p) => (
                   <Text key={p.id} onPress={() => handleCode(p.barcode!)} className="overflow-hidden rounded-full bg-stone-900/5 px-3 py-1.5 text-xs font-semibold text-stone-700">
@@ -161,9 +164,9 @@ export default function Scan() {
 
           <Press onPress={() => router.dismissTo('/bill/new')} disabled={!count}>
             <View className={`flex-row items-center justify-between rounded-2xl px-4 py-3.5 ${count ? 'bg-green-600' : 'bg-stone-400'}`}>
-              <Text className="font-bold text-white">{count ? `${fmt(count)} items · ${formatINR(total)}` : 'Abhi kuch scan nahi hua'}</Text>
+              <Text className="font-bold text-white">{count ? t.scan.summary(fmt(count), formatINR(total)) : t.scan.nothing}</Text>
               <View className="flex-row items-center gap-1">
-                <Text className="font-bold text-white">Bill dekhein</Text>
+                <Text className="font-bold text-white">{t.scan.viewBill}</Text>
                 <Icon name="chevron" size={16} color="white" />
               </View>
             </View>

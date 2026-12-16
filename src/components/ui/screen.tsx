@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MenuButton } from '@/components/app-drawer';
 import { GRADIENTS } from '@/theme/colors';
 
 /** Warm gradient backdrop with soft color blobs — glass needs something colorful behind it. */
@@ -24,13 +25,16 @@ interface ScreenProps {
   children: ReactNode;
   /** set false when the screen renders its own virtualized list */
   scroll?: boolean;
+  /** show the hamburger that opens the side drawer (top-level tab screens) */
+  menu?: boolean;
 }
 
-export const TAB_BAR_SPACE = Platform.OS === 'web' ? 110 : 24;
+/** Room for the floating tab bar (native iOS tabs reserve their own space). */
+export const TAB_BAR_SPACE = Platform.OS === 'ios' ? 24 : 110;
 
-export function Screen({ title, subtitle, right, children, scroll = true }: ScreenProps) {
+export function Screen({ title, subtitle, right, children, scroll = true, menu }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const header = <ScreenHeader title={title} subtitle={subtitle} right={right} />;
+  const header = <ScreenHeader title={title} subtitle={subtitle} right={right} menu={menu} />;
 
   return (
     <View className="flex-1">
@@ -54,12 +58,15 @@ export function Screen({ title, subtitle, right, children, scroll = true }: Scre
   );
 }
 
-export function ScreenHeader({ title, subtitle, right }: Pick<ScreenProps, 'title' | 'subtitle' | 'right'>) {
+export function ScreenHeader({ title, subtitle, right, menu }: Pick<ScreenProps, 'title' | 'subtitle' | 'right' | 'menu'>) {
   return (
-    <View className="mb-1 flex-row items-end justify-between">
+    <View className="mb-1 flex-row items-end justify-between gap-3">
+      {menu ? <MenuButton /> : null}
       <View className="flex-1">
         {subtitle ? <Text className="text-sm font-medium text-stone-500">{subtitle}</Text> : null}
-        <Text className="text-[32px] font-extrabold tracking-tight text-ink">{title}</Text>
+        <Text className={`${title.length > 15 ? 'text-[25px]' : 'text-[30px]'} font-extrabold tracking-tight text-ink`} numberOfLines={1}>
+          {title}
+        </Text>
       </View>
       {right}
     </View>

@@ -12,13 +12,14 @@ import { Screen } from '@/components/ui/screen';
 import { getCustomer, getLedger, getShop, recordPayment } from '@/db/queries';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { formatINR, toPaise } from '@/lib/money';
-import { timeAgo } from '@/lib/time';
+import { timeAgoFor, useT } from '@/i18n';
 import { reminderText, upiLink, whatsappLink } from '@/lib/whatsapp';
 import { useAppStore } from '@/store/app-store';
 import { C, GRADIENTS } from '@/theme/colors';
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useT();
   const db = useSQLiteContext();
   const bumpData = useAppStore((s) => s.bumpData);
   const [amount, setAmount] = useState('');
@@ -47,7 +48,7 @@ export default function CustomerDetail() {
 
   return (
     <Screen
-      subtitle={c.area ?? 'Customer'}
+      subtitle={c.area ?? t.customer.fallback}
       title={c.nickname ?? c.name}
       right={
         <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/khata'))}>
@@ -62,11 +63,11 @@ export default function CustomerDetail() {
           <View className="flex-1">
             <Text className="text-lg font-bold text-white">{c.name}</Text>
             <Text className="text-xs text-white/80">
-              {c.phone} · limit {formatINR(c.credit_limit_paise)}
+              {c.phone} · {t.customer.limit(formatINR(c.credit_limit_paise))}
             </Text>
           </View>
         </View>
-        <Text className="mt-4 text-sm font-semibold text-white/85">{owes ? 'Baaki udhaar' : 'Hisaab saaf hai'}</Text>
+        <Text className="mt-4 text-sm font-semibold text-white/85">{owes ? t.customer.due : t.customer.settled}</Text>
         <Text className="text-4xl font-extrabold text-white">{formatINR(Math.max(0, c.balance_paise))}</Text>
       </LinearGradient>
 
@@ -75,25 +76,25 @@ export default function CustomerDetail() {
           <Press onPress={sendReminder} className="flex-1">
             <View className="flex-row items-center justify-center gap-2 rounded-2xl bg-green-600 py-3.5">
               <Icon name="whatsapp" size={18} color="white" />
-              <Text className="font-bold text-white">WhatsApp reminder</Text>
+              <Text className="font-bold text-white">{t.customer.whatsapp}</Text>
             </View>
           </Press>
           <Press onPress={() => pay(c.balance_paise, 'upi')}>
             <Glass radius={16} className="flex-row items-center gap-2 px-4 py-3.5" interactive>
               <Icon name="check" size={18} color={C.paid} />
-              <Text className="font-bold text-green-700">Poora mila</Text>
+              <Text className="font-bold text-green-700">{t.customer.paidFull}</Text>
             </Glass>
           </Press>
         </View>
       ) : null}
 
       <Glass className="gap-3 p-4">
-        <Text className="font-bold text-ink">Payment mila</Text>
+        <Text className="font-bold text-ink">{t.customer.paymentReceived}</Text>
         <View className="flex-row items-center gap-2">
           <Text className="text-2xl font-bold text-stone-400">₹</Text>
           <TextInput
             value={amount}
-            onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ''))}
+            onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ''))}
             keyboardType="decimal-pad"
             placeholder="0"
             placeholderTextColor="#D6D3D1"
@@ -109,12 +110,12 @@ export default function CustomerDetail() {
           ))}
         </View>
         <View className="flex-row gap-2">
-          <PayButton label="Cash" icon="cash" onPress={() => pay(toPaise(Number(amount) || 0), 'cash')} />
+          <PayButton label={t.common.cash} icon="cash" onPress={() => pay(toPaise(Number(amount) || 0), 'cash')} />
           <PayButton label="UPI" icon="upi" onPress={() => pay(toPaise(Number(amount) || 0), 'upi')} />
         </View>
       </Glass>
 
-      <SectionTitle>Hisaab ({data.ledger.length})</SectionTitle>
+      <SectionTitle>{t.customer.history(data.ledger.length)}</SectionTitle>
       <Glass className="px-4 py-1">
         {data.ledger.map((e, i) => {
           const credit = e.type === 'credit';
@@ -125,8 +126,8 @@ export default function CustomerDetail() {
                 <Icon name={credit ? 'receipt' : 'check'} size={16} color={credit ? C.credit : C.paid} />
               </View>
               <View className="flex-1">
-                <Text className="font-semibold text-ink">{credit ? `Udhaar · Bill #${e.bill_no ?? '—'}` : 'Payment mila'}</Text>
-                <Text className="text-xs text-stone-500">{timeAgo(e.created_at)}</Text>
+                <Text className="font-semibold text-ink">{credit ? t.customer.creditRow(e.bill_no ?? '—') : t.customer.paymentReceived}</Text>
+                <Text className="text-xs text-stone-500">{timeAgoFor(t, e.created_at)}</Text>
               </View>
               <View className="items-end gap-1">
                 <Text className={`font-bold ${credit ? 'text-red-600' : 'text-green-700'}`}>

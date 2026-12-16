@@ -24,7 +24,8 @@ interface GlassProps {
  * - iOS 26+      → native Liquid Glass (expo-glass-effect)
  * - iOS < 26     → UIVisualEffect blur (expo-blur)
  * - web          → CSS backdrop-filter frosted glass
- * - Android      → translucent frosted card (Android blur needs a blur target; not worth it per-card)
+ * - Android      → milky frosted card. No `elevation`: on a translucent view Android draws the
+ *                  shadow *through* the surface, which shows up as a grey inner box.
  */
 export function Glass({ children, className, style, radius = 24, interactive, tint, variant = 'regular' }: GlassProps) {
   const shape = { borderRadius: radius, overflow: 'hidden' as const };
@@ -66,11 +67,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.75)',
   },
   frost: {
-    backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.82)',
-    shadowColor: '#7C2D12',
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 2,
+    backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.78)',
+    ...(Platform.OS === 'web'
+      ? { shadowColor: '#7C2D12', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }
+      : null),
   },
 });

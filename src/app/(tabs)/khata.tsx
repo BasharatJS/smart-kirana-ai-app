@@ -16,11 +16,13 @@ import { getShop, listCustomers } from '@/db/queries';
 import type { Customer } from '@/db/types';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { formatINR } from '@/lib/money';
-import { timeAgo } from '@/lib/time';
+import { timeAgoFor, useT } from '@/i18n';
+import type { Strings } from '@/i18n/strings';
 import { reminderText, whatsappLink } from '@/lib/whatsapp';
 import { C, GRADIENTS } from '@/theme/colors';
 
 export default function Khata() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const { data } = useDbQuery(async (db) => ({ customers: await listCustomers(db, search), shop: await getShop(db) }), [search]);
@@ -31,15 +33,15 @@ export default function Khata() {
 
   const header = (
     <View className="gap-4 pb-3">
-      <ScreenHeader subtitle="Udhaar" title="Khata" />
+      <ScreenHeader menu subtitle={t.khata.subtitle} title={t.khata.title} />
       <LinearGradient colors={GRADIENTS.khata} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 18 }}>
-        <Text className="text-sm font-semibold text-white/85">Kul baaki udhaar</Text>
+        <Text className="text-sm font-semibold text-white/85">{t.khata.totalDue}</Text>
         <Text className="mt-1 text-4xl font-extrabold text-white">{formatINR(total)}</Text>
         <Text className="mt-1 text-xs font-medium text-white/85">
-          {due} customers se lena hai · {customers.length} total
+          {t.khata.dueSummary(due, customers.length)}
         </Text>
       </LinearGradient>
-      <SearchField value={search} onChangeText={setSearch} placeholder="Naam, nickname ya phone…" />
+      <SearchField value={search} onChangeText={setSearch} placeholder={t.khata.search} />
     </View>
   );
 
@@ -56,19 +58,19 @@ export default function Khata() {
         ListEmptyComponent={
           data && !search ? (
             <Glass>
-              <EmptyState icon="khata" title="Koi customer nahi" body="Demo store load karke udhaar khata dekhiye.">
+              <EmptyState icon="khata" title={t.khata.emptyTitle} body={t.khata.emptyBody}>
                 <LoadDemoButton />
               </EmptyState>
             </Glass>
           ) : null
         }
-        renderItem={({ item }) => <CustomerRow c={item} shopName={data?.shop?.name ?? 'Dukaan'} upi={data?.shop?.upi_id ?? null} />}
+        renderItem={({ item }) => <CustomerRow c={item} shopName={data?.shop?.name ?? 'Dukaan'} upi={data?.shop?.upi_id ?? null} t={t} />}
       />
     </View>
   );
 }
 
-function CustomerRow({ c, shopName, upi }: { c: Customer; shopName: string; upi: string | null }) {
+function CustomerRow({ c, shopName, upi, t }: { c: Customer; shopName: string; upi: string | null; t: Strings }) {
   const owes = c.balance_paise > 0;
   const nearLimit = c.credit_limit_paise > 0 && c.balance_paise > c.credit_limit_paise * 0.8;
   return (
@@ -82,12 +84,12 @@ function CustomerRow({ c, shopName, upi }: { c: Customer; shopName: string; upi:
           <Text className="text-xs text-stone-500" numberOfLines={1}>
             {c.nickname ? `${c.name} · ` : ''}
             {c.area}
-            {c.last_txn_at ? ` · ${timeAgo(c.last_txn_at)}` : ''}
+            {c.last_txn_at ? ` · ${timeAgoFor(t, c.last_txn_at)}` : ''}
           </Text>
-          {nearLimit ? <Chip label="Limit ke paas" tone="warn" icon="warning" /> : null}
+          {nearLimit ? <Chip label={t.khata.nearLimit} tone="warn" icon="warning" /> : null}
         </View>
         <View className="items-end gap-1.5">
-          <Text className={`text-base font-extrabold ${owes ? 'text-red-600' : 'text-green-700'}`}>{owes ? formatINR(c.balance_paise) : 'Saaf ✓'}</Text>
+          <Text className={`text-base font-extrabold ${owes ? 'text-red-600' : 'text-green-700'}`}>{owes ? formatINR(c.balance_paise) : t.khata.settled}</Text>
           {owes && c.phone ? (
             <Press
               haptic
@@ -98,7 +100,7 @@ function CustomerRow({ c, shopName, upi }: { c: Customer; shopName: string; upi:
               }>
               <View className="flex-row items-center gap-1 rounded-full bg-green-600 px-2.5 py-1">
                 <Icon name="whatsapp" size={12} color="white" />
-                <Text className="text-[11px] font-bold text-white">Remind</Text>
+                <Text className="text-[11px] font-bold text-white">{t.khata.remind}</Text>
               </View>
             </Press>
           ) : null}

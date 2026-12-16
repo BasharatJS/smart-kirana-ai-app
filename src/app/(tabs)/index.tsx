@@ -14,25 +14,29 @@ import { getDashboardStats, getInsights, getRecentBills, getSalesByDay, getShop,
 import { LoadDemoButton } from '@/components/load-demo-button';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { formatINR } from '@/lib/money';
-import { dayShort, greeting, timeAgo } from '@/lib/time';
+import { greetingFor, timeAgoFor, useT } from '@/i18n';
+import { useAppStore } from '@/store/app-store';
+import type { Strings } from '@/i18n/strings';
 
 import { C, GRADIENTS } from '@/theme/colors';
 
 export default function Home() {
+  const t = useT();
+  const lang = useAppStore((s) => s.uiLang);
   const { data } = useDbQuery(async (db) => {
     const [stats, week, insights, recent, shop] = await Promise.all([
       getDashboardStats(db),
       getSalesByDay(db, 7),
-      getInsights(db),
+      getInsights(db, t),
       getRecentBills(db, 5),
       getShop(db),
     ]);
     return { stats, week, insights, recent, shop };
-  });
+  }, [lang]);
 
   if (!data) {
     return (
-      <Screen title="DukaanSaathi">
+      <Screen title="DukaanSaathi" menu>
         <ActivityIndicator color={C.marigold} />
       </Screen>
     );
@@ -44,46 +48,47 @@ export default function Home() {
 
   return (
     <Screen
-      subtitle={`${greeting()}${owner ? `, ${owner} ji` : ''} 🙏`}
+      menu
+      subtitle={`${owner ? t.greet.withName(greetingFor(t), owner) : greetingFor(t)} 🙏`}
       title={shop?.name ? shortShop(shop.name) : 'DukaanSaathi'}
       right={shop ? <Avatar name={shop.owner_name ?? shop.name} size={46} /> : null}>
-      {stats.demoMode ? <Chip label="DEMO · Kothrud, Pune" tone="ai" icon="sparkles" /> : null}
+      {stats.demoMode ? <Chip label={t.common.demoBadge} tone="ai" icon="sparkles" /> : null}
 
       {isEmpty ? (
         <Glass>
-          <EmptyState icon="store" title="Dukaan khaali hai" body="Ek click mein Pune ki ek asli jaisi kirana dukaan load karein — customers, udhaar aur stock ke saath.">
+          <EmptyState icon="store" title={t.home.emptyTitle} body={t.home.emptyBody}>
             <LoadDemoButton />
           </EmptyState>
         </Glass>
       ) : (
         <>
           <Animated.View entering={FadeInDown.duration(500)}>
-            <HeroCard today={stats.todaySalesPaise} yesterday={stats.yesterdaySalesPaise} bills={stats.todayBills} week={week} />
+            <HeroCard today={stats.todaySalesPaise} yesterday={stats.yesterdaySalesPaise} bills={stats.todayBills} week={week} t={t} />
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(80).duration(500)} style={{ flexDirection: 'row', gap: 12 }}>
-            <QuickAction icon="mic" label="Bolkar Bill" colors={GRADIENTS.hero} onPress={() => router.push('/bill')} />
-            <QuickAction icon="scan" label="Scan" colors={GRADIENTS.stock} onPress={() => router.push('/bill')} />
-            <QuickAction icon="parchi" label="Parchi" colors={GRADIENTS.ai} onPress={() => router.push('/bill')} />
-            <QuickAction icon="whatsapp" label="Udhaar" colors={GRADIENTS.khata} onPress={() => router.push('/khata')} />
+            <QuickAction icon="mic" label={t.home.voiceBill} colors={GRADIENTS.hero} onPress={() => router.push('/bill')} />
+            <QuickAction icon="scan" label={t.home.scan} colors={GRADIENTS.stock} onPress={() => router.push('/scan')} />
+            <QuickAction icon="parchi" label={t.home.parchi} colors={GRADIENTS.ai} onPress={() => router.push('/bill')} />
+            <QuickAction icon="whatsapp" label={t.home.udhaar} colors={GRADIENTS.khata} onPress={() => router.push('/khata')} />
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(140).duration(500)} style={{ flexDirection: 'row', gap: 12 }}>
             <StatCard
               icon="rupee"
               colors={GRADIENTS.khata}
-              label="Kul udhaar"
+              label={t.home.totalUdhaar}
               value={formatINR(stats.totalUdhaarPaise)}
-              hint={`${stats.udhaarCustomers} customers`}
+              hint={t.home.customers(stats.udhaarCustomers)}
               tone={C.credit}
               onPress={() => router.push('/khata')}
             />
             <StatCard
               icon="warning"
               colors={['#F59E0B', '#D97706']}
-              label="Low stock"
+              label={t.home.lowStock}
               value={String(stats.lowStock)}
-              hint={`${stats.products} products mein`}
+              hint={t.home.ofProducts(stats.products)}
               tone={stats.lowStock ? '#B45309' : C.ink}
               onPress={() => router.push('/stock')}
             />
@@ -91,7 +96,7 @@ export default function Home() {
 
           {insights.length ? (
             <>
-              <SectionTitle action={<Chip label="AI Saathi" tone="ai" icon="sparkles" />}>Aaj ki salah</SectionTitle>
+              <SectionTitle action={<Chip label={t.home.aiBadge} tone="ai" icon="sparkles" />}>{t.home.tips}</SectionTitle>
               {insights.slice(0, 4).map((ins, i) => (
                 <Animated.View key={ins.id} entering={FadeInDown.delay(200 + i * 60).duration(450)}>
                   <InsightCard insight={ins} />
@@ -100,7 +105,7 @@ export default function Home() {
             </>
           ) : null}
 
-          <SectionTitle action={<Press onPress={() => router.push('/bill/new')}><Chip label="Naya bill" tone="warn" icon="plus" /></Press>}>Recent bills</SectionTitle>
+          <SectionTitle action={<Press onPress={() => router.push('/bill/new')}><Chip label={t.home.newBill} tone="warn" icon="plus" /></Press>}>{t.home.recentBills}</SectionTitle>
           <Glass className="px-4 py-1">
             {recent.map((b, i) => (
               <Press key={b.id} scaleTo={0.98} onPress={() => router.push({ pathname: '/bill/[id]', params: { id: b.id } })}>
@@ -108,15 +113,15 @@ export default function Home() {
                 <IconBubble name={SOURCE_ICON[b.source] ?? 'receipt'} colors={['#FDBA74', '#F97316']} size={38} />
                 <View className="flex-1">
                   <Text className="font-semibold text-ink" numberOfLines={1}>
-                    {b.customer_name ?? 'Walk-in customer'}
+                    {b.customer_name ?? t.common.walkIn}
                   </Text>
                   <Text className="text-xs text-stone-500">
-                    #{b.bill_no} · {b.item_count} items · {timeAgo(b.created_at)}
+                    {t.home.billMeta(b.bill_no, b.item_count, timeAgoFor(t, b.created_at))}
                   </Text>
                 </View>
                 <View className="items-end gap-1">
                   <Text className="font-bold text-ink">{formatINR(b.total_paise)}</Text>
-                  <Chip label={b.payment_mode.toUpperCase()} tone={b.payment_mode === 'udhaar' ? 'credit' : 'paid'} />
+                  <Chip label={(t.common[b.payment_mode as 'cash'] ?? b.payment_mode).toUpperCase()} tone={b.payment_mode === 'udhaar' ? 'credit' : 'paid'} />
                 </View>
               </View>
               </Press>
@@ -134,25 +139,24 @@ function shortShop(name: string) {
   return name.replace(/\s+Stores?$/i, '');
 }
 
-function HeroCard({ today, yesterday, bills, week }: { today: number; yesterday: number; bills: number; week: { day: number; totalPaise: number }[] }) {
+function HeroCard({ today, yesterday, bills, week, t }: { today: number; yesterday: number; bills: number; week: { day: number; totalPaise: number }[]; t: Strings }) {
   const max = Math.max(1, ...week.map((d) => d.totalPaise));
   const change = yesterday ? Math.round(((today - yesterday) / yesterday) * 100) : null;
   return (
     <LinearGradient colors={GRADIENTS.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 20, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-      <Text className="text-sm font-semibold text-white/80">Aaj ki bikri</Text>
+      <Text className="text-sm font-semibold text-white/80">{t.home.todaySales}</Text>
       <Text className="mt-1 text-[40px] font-extrabold tracking-tight text-white">{formatINR(today)}</Text>
       <View className="mt-1 flex-row items-center gap-2">
         {change !== null ? (
           <View className="flex-row items-center gap-1 rounded-full bg-white/20 px-2.5 py-1">
             <Icon name="trendUp" size={12} color="white" />
             <Text className="text-xs font-bold text-white">
-              {change >= 0 ? '+' : ''}
-              {change}% kal se
+              {t.home.vsYesterday(`${change >= 0 ? '+' : ''}${change}%`)}
             </Text>
           </View>
         ) : null}
-        <Text className="text-xs font-medium text-white/80">{bills} bills</Text>
+        <Text className="text-xs font-medium text-white/80">{t.home.bills(bills)}</Text>
       </View>
 
       <View className="mt-5 h-20 flex-row items-end justify-between gap-2">
@@ -168,7 +172,7 @@ function HeroCard({ today, yesterday, bills, week }: { today: number; yesterday:
                   backgroundColor: last ? '#FFFFFF' : 'rgba(255,255,255,0.35)',
                 }}
               />
-              <Text className={`text-[10px] font-semibold ${last ? 'text-white' : 'text-white/70'}`}>{dayShort(d.day)}</Text>
+              <Text className={`text-[10px] font-semibold ${last ? 'text-white' : 'text-white/70'}`}>{t.time.week[new Date(d.day).getDay()]}</Text>
             </View>
           );
         })}

@@ -98,6 +98,7 @@ export const DEMO_CUSTOMERS: DemoCustomer[] = [
 /** Sample inputs the demo AI screens can replay without a mic, camera or API key. */
 export const DEMO_VOICE_SAMPLES = [
   { lang: 'hinglish' as Lang, text: 'Sharma ji ke khate mein 2 kilo chini aur ek Fortune tel likh do' },
+  { lang: 'hi' as Lang, text: 'शर्मा जी के खाते में 2 किलो चीनी और एक फॉर्च्यून तेल लिख दो' },
   { lang: 'mr' as Lang, text: 'Patil sahebanchya navavar 2 kilo sakhar ani ek Fortune tel lihun ghe' },
   { lang: 'en' as Lang, text: 'Add 1 Aashirvaad atta, 6 eggs and 2 Maggi for Pooja Joshi, paid by UPI' },
 ];

@@ -1,3 +1,4 @@
+import type { Strings } from '@/i18n/strings';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { newId } from '@/lib/id';
@@ -124,7 +125,8 @@ export interface Insight {
  * Rule-based insights computed on device so they work offline and in the demo.
  * Gemini later rewrites these in the shopkeeper's language (Milestone 5).
  */
-export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
+export async function getInsights(db: SQLiteDatabase, t: Strings): Promise<Insight[]> {
+  const T = t.insights;
   const since = Date.now() - 15 * DAY;
   const products = await db.getAllAsync<{
     id: string;
@@ -154,8 +156,8 @@ export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
     out.push({
       id: `restock-${p.id}`,
       kind: 'restock',
-      title: `${p.name} khatam hone wala hai`,
-      body: `Sirf ${fmtQty(p.stock_qty)} ${p.unit} bacha — ${days < 1 ? 'aaj hi' : 'kal tak'} khatam. Roz ~${fmtQty(perDay(p.sold))} ${p.unit} bikta hai.`,
+      title: T.restockTitle(p.name),
+      body: T.restockBody(fmtQty(p.stock_qty), p.unit, days < 1, fmtQty(perDay(p.sold))),
     });
   }
 
@@ -167,8 +169,8 @@ export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
       out.push({
         id: 'weekend',
         kind: 'weekend',
-        title: dow === 5 ? 'Kal Saturday hai' : 'Aaj Saturday hai',
-        body: `Weekend pe bikri ~30% badhti hai. ${fast.map((p) => p.name).join(' aur ')} ka stock 20% badha lein.`,
+        title: T.weekendTitle(dow === 5),
+        body: T.weekendBody(fast.map((p) => p.name).join(T.and)),
       });
     }
   }
@@ -183,8 +185,8 @@ export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
       out.push({
         id: `expiry-${p.id}`,
         kind: 'expiry',
-        title: `${p.name} ${days} din mein expire`,
-        body: `${fmtQty(p.stock_qty)} ${p.unit} pada hai. Combo offer ya discount laga dein.`,
+        title: T.expiryTitle(p.name, days),
+        body: T.expiryBody(fmtQty(p.stock_qty), p.unit),
       });
     }
   }
@@ -195,8 +197,8 @@ export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
     out.push({
       id: 'dead',
       kind: 'dead_stock',
-      title: `${dead.length} item 15 din se nahi bike`,
-      body: `${dead.map((p) => p.name).slice(0, 3).join(', ')} — inpar discount lagayein ya wapas karein.`,
+      title: T.deadTitle(dead.length),
+      body: T.deadBody(dead.map((p) => p.name).slice(0, 3).join(', ')),
     });
   }
 
@@ -210,8 +212,11 @@ export async function getInsights(db: SQLiteDatabase): Promise<Insight[]> {
     out.push({
       id: 'udhaar-risk',
       kind: 'udhaar_risk',
-      title: `${risky.nickname ?? risky.name} ka udhaar limit ke paas`,
-      body: `₹${Math.round(risky.balance_paise / 100).toLocaleString('en-IN')} baaki, limit ₹${Math.round(risky.credit_limit_paise / 100).toLocaleString('en-IN')}. Aaj reminder bhejein.`,
+      title: T.riskTitle(risky.nickname ?? risky.name),
+      body: T.riskBody(
+        `₹${Math.round(risky.balance_paise / 100).toLocaleString('en-IN')}`,
+        `₹${Math.round(risky.credit_limit_paise / 100).toLocaleString('en-IN')}`
+      ),
     });
   }
 
