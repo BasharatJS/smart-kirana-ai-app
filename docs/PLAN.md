@@ -85,7 +85,11 @@ portfolio piece that a client can try **in the browser with one click**, without
 - Product list with search, category filter, add/edit product, stock adjust.
 - FlashList everywhere; empty states; language toggle.
 
-### M3 — Billing, receipts, WhatsApp
+### M3 — Billing, receipts, WhatsApp ✅
+- Done: bill editor (customer pick, alias search, qty stepper, price edit, discount, cash/UPI/udhaar +
+  part-payment), atomic `createBill` (bill → items → stock → khata), continuous barcode scanner with
+  web demo-barcode chips, receipt screen with UPI QR, PDF share (native) / iframe print (web), WhatsApp
+  text receipt. Receipts open from Home recent bills and the customer ledger.
 - Manual bill editor (qty stepper, price edit, discount, cash/UPI/udhaar split).
 - Barcode scanner (`expo-camera` CameraView `onBarcodeScanned`); web fallback: type/paste barcode.
 - PDF receipt (`expo-print` HTML template, A4 + 58mm) → `expo-sharing`; web: download/print.

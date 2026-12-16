@@ -119,7 +119,8 @@ export default function CustomerDetail() {
         {data.ledger.map((e, i) => {
           const credit = e.type === 'credit';
           return (
-            <View key={e.id} className={`flex-row items-center gap-3 py-3 ${i ? 'border-t border-stone-900/5' : ''}`}>
+            <Press key={e.id} scaleTo={0.98} disabled={!e.bill_id} onPress={() => e.bill_id && router.push({ pathname: '/bill/[id]', params: { id: e.bill_id } })}>
+            <View className={`flex-row items-center gap-3 py-3 ${i ? 'border-t border-stone-900/5' : ''}`}>
               <View className={`h-9 w-9 items-center justify-center rounded-full ${credit ? 'bg-red-500/10' : 'bg-green-500/10'}`}>
                 <Icon name={credit ? 'receipt' : 'check'} size={16} color={credit ? C.credit : C.paid} />
               </View>
@@ -135,6 +136,7 @@ export default function CustomerDetail() {
                 {e.mode ? <Chip label={e.mode.toUpperCase()} tone="paid" /> : null}
               </View>
             </View>
+            </Press>
           );
         })}
       </Glass>

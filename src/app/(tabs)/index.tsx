@@ -100,10 +100,11 @@ export default function Home() {
             </>
           ) : null}
 
-          <SectionTitle>Recent bills</SectionTitle>
+          <SectionTitle action={<Press onPress={() => router.push('/bill/new')}><Chip label="Naya bill" tone="warn" icon="plus" /></Press>}>Recent bills</SectionTitle>
           <Glass className="px-4 py-1">
             {recent.map((b, i) => (
-              <View key={b.id} className={`flex-row items-center gap-3 py-3 ${i ? 'border-t border-stone-900/5' : ''}`}>
+              <Press key={b.id} scaleTo={0.98} onPress={() => router.push({ pathname: '/bill/[id]', params: { id: b.id } })}>
+              <View className={`flex-row items-center gap-3 py-3 ${i ? 'border-t border-stone-900/5' : ''}`}>
                 <IconBubble name={SOURCE_ICON[b.source] ?? 'receipt'} colors={['#FDBA74', '#F97316']} size={38} />
                 <View className="flex-1">
                   <Text className="font-semibold text-ink" numberOfLines={1}>
@@ -118,6 +119,7 @@ export default function Home() {
                   <Chip label={b.payment_mode.toUpperCase()} tone={b.payment_mode === 'udhaar' ? 'credit' : 'paid'} />
                 </View>
               </View>
+              </Press>
             ))}
           </Glass>
         </>

@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -10,6 +11,7 @@ import { Press } from '@/components/ui/press';
 import { Screen } from '@/components/ui/screen';
 import { DEMO_VOICE_SAMPLES } from '@/db/seed/pune-demo-data';
 import type { Lang } from '@/db/types';
+import { useBillDraft } from '@/store/bill-draft';
 import { GRADIENTS } from '@/theme/colors';
 
 const LANGS: { value: Lang; label: string }[] = [
@@ -62,14 +64,18 @@ export default function Bill() {
 
       <SectionTitle>Aur tarike</SectionTitle>
       <View className="flex-row gap-3">
-        <Method icon="scan" title="Barcode" body="Camera se scan" colors={GRADIENTS.stock} />
-        <Method icon="parchi" title="Parchi" body="Photo se bill" colors={GRADIENTS.ai} />
+        <Method icon="scan" title="Barcode" body="Camera se scan" colors={GRADIENTS.stock} onPress={() => {
+            useBillDraft.getState().setSource('barcode');
+            router.push('/bill/new');
+            router.push('/scan');
+          }} />
+        <Method icon="parchi" title="Parchi" body="Photo se bill" colors={GRADIENTS.ai} soon />
       </View>
-      <Method icon="receipt" title="Manual bill" body="Item chunkar khud banaiye" colors={['#F59E0B', '#EA580C']} wide />
+      <Method icon="receipt" title="Manual bill" body="Item chunkar khud banaiye" colors={['#F59E0B', '#EA580C']} wide onPress={() => router.push('/bill/new')} />
 
       <Glass className="flex-row items-center gap-3 p-4">
         <Icon name="info" size={18} color="#7C3AED" />
-        <Text className="flex-1 text-[13px] text-stone-600">Voice, scan aur parchi AI agle update mein live honge. Demo store mein sample bills already hain.</Text>
+        <Text className="flex-1 text-[13px] text-stone-600">Barcode aur manual bill live hain. Voice aur parchi AI (Gemini) agle update mein aayenge.</Text>
       </Glass>
     </Screen>
   );
@@ -114,16 +120,16 @@ function MicOrb({ active, onPress }: { active: boolean; onPress: () => void }) {
   );
 }
 
-function Method({ icon, title, body, colors, wide }: { icon: IconName; title: string; body: string; colors: readonly [string, string, ...string[]]; wide?: boolean }) {
+function Method({ icon, title, body, colors, wide, soon, onPress }: { icon: IconName; title: string; body: string; colors: readonly [string, string, ...string[]]; wide?: boolean; soon?: boolean; onPress?: () => void }) {
   return (
-    <Press className={wide ? '' : 'flex-1'}>
+    <Press className={wide ? '' : 'flex-1'} onPress={onPress} disabled={soon}>
       <Glass className={`gap-3 p-4 ${wide ? 'flex-row items-center' : ''}`} interactive>
         <IconBubble name={icon} colors={colors} size={42} />
         <View className={wide ? 'flex-1' : ''}>
           <Text className="font-bold text-ink">{title}</Text>
           <Text className="text-xs text-stone-500">{body}</Text>
         </View>
-        <Chip label="Jaldi" tone="warn" />
+        {soon ? <Chip label="Jaldi" tone="warn" /> : <Chip label="Live" tone="paid" />}
       </Glass>
     </Press>
   );

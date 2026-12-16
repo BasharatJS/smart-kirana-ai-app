@@ -37,6 +37,10 @@ const ICONS = {
   bell: { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' },
   lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
   info: { ios: 'info.circle.fill', android: 'info', web: 'info' },
+  flash: { ios: 'flashlight.on.fill', android: 'flashlight_on', web: 'flashlight_on' },
+  print: { ios: 'printer.fill', android: 'print', web: 'print' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  pdf: { ios: 'doc.richtext.fill', android: 'picture_as_pdf', web: 'picture_as_pdf' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
