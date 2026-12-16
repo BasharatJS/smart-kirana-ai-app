@@ -1,18 +1,20 @@
 {
   "expo": {
-    "name": "smart-kirana-ai-app",
-    "slug": "smart-kirana-ai-app",
+    "name": "DukaanSaathi AI",
+    "slug": "dukaansaathi-ai",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "smartkiranaaiapp",
-    "userInterfaceStyle": "automatic",
+    "scheme": "dukaansaathi",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.codewithbasharat.dukaansaathi"
     },
     "android": {
+      "package": "com.codewithbasharat.dukaansaathi",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFF8EB",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,19 +22,57 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
       "output": "server",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#F59E0B",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "DukaanSaathi needs the microphone so you can speak bills (Voice-to-Bill)."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "DukaanSaathi needs the camera to scan barcodes and photograph handwritten parchis.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DukaanSaathi reads a parchi photo you pick from the gallery."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F59E0B"
+        }
+      ],
+      "expo-sharing",
+      "expo-localization",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

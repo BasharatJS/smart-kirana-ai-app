@@ -1,0 +1,225 @@
+import { router } from 'expo-router';
+
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { ActivityIndicator, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { Avatar, Chip, EmptyState, IconBubble, SectionTitle } from '@/components/ui/bits';
+import { Glass } from '@/components/ui/glass';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Press } from '@/components/ui/press';
+import { Screen } from '@/components/ui/screen';
+import { getDashboardStats, getInsights, getRecentBills, getSalesByDay, getShop, type Insight } from '@/db/queries';
+import { LoadDemoButton } from '@/components/load-demo-button';
+import { useDbQuery } from '@/hooks/use-db-query';
+import { formatINR } from '@/lib/money';
+import { dayShort, greeting, timeAgo } from '@/lib/time';
+
+import { C, GRADIENTS } from '@/theme/colors';
+
+export default function Home() {
+  const { data } = useDbQuery(async (db) => {
+    const [stats, week, insights, recent, shop] = await Promise.all([
+      getDashboardStats(db),
+      getSalesByDay(db, 7),
+      getInsights(db),
+      getRecentBills(db, 5),
+      getShop(db),
+    ]);
+    return { stats, week, insights, recent, shop };
+  });
+
+  if (!data) {
+    return (
+      <Screen title="DukaanSaathi">
+        <ActivityIndicator color={C.marigold} />
+      </Screen>
+    );
+  }
+
+  const { stats, week, insights, recent, shop } = data;
+  const isEmpty = stats.products === 0 && stats.customers === 0;
+  const owner = shop?.owner_name?.split(' ')[0];
+
+  return (
+    <Screen
+      subtitle={`${greeting()}${owner ? `, ${owner} ji` : ''} 🙏`}
+      title={shop?.name ? shortShop(shop.name) : 'DukaanSaathi'}
+      right={shop ? <Avatar name={shop.owner_name ?? shop.name} size={46} /> : null}>
+      {stats.demoMode ? <Chip label="DEMO · Kothrud, Pune" tone="ai" icon="sparkles" /> : null}
+
+      {isEmpty ? (
+        <Glass>
+          <EmptyState icon="store" title="Dukaan khaali hai" body="Ek click mein Pune ki ek asli jaisi kirana dukaan load karein — customers, udhaar aur stock ke saath.">
+            <LoadDemoButton />
+          </EmptyState>
+        </Glass>
+      ) : (
+        <>
+          <Animated.View entering={FadeInDown.duration(500)}>
+            <HeroCard today={stats.todaySalesPaise} yesterday={stats.yesterdaySalesPaise} bills={stats.todayBills} week={week} />
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(80).duration(500)} style={{ flexDirection: 'row', gap: 12 }}>
+            <QuickAction icon="mic" label="Bolkar Bill" colors={GRADIENTS.hero} onPress={() => router.push('/bill')} />
+            <QuickAction icon="scan" label="Scan" colors={GRADIENTS.stock} onPress={() => router.push('/bill')} />
+            <QuickAction icon="parchi" label="Parchi" colors={GRADIENTS.ai} onPress={() => router.push('/bill')} />
+            <QuickAction icon="whatsapp" label="Udhaar" colors={GRADIENTS.khata} onPress={() => router.push('/khata')} />
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(140).duration(500)} style={{ flexDirection: 'row', gap: 12 }}>
+            <StatCard
+              icon="rupee"
+              colors={GRADIENTS.khata}
+              label="Kul udhaar"
+              value={formatINR(stats.totalUdhaarPaise)}
+              hint={`${stats.udhaarCustomers} customers`}
+              tone={C.credit}
+              onPress={() => router.push('/khata')}
+            />
+            <StatCard
+              icon="warning"
+              colors={['#F59E0B', '#D97706']}
+              label="Low stock"
+              value={String(stats.lowStock)}
+              hint={`${stats.products} products mein`}
+              tone={stats.lowStock ? '#B45309' : C.ink}
+              onPress={() => router.push('/stock')}
+            />
+          </Animated.View>
+
+          {insights.length ? (
+            <>
+              <SectionTitle action={<Chip label="AI Saathi" tone="ai" icon="sparkles" />}>Aaj ki salah</SectionTitle>
+              {insights.slice(0, 4).map((ins, i) => (
+                <Animated.View key={ins.id} entering={FadeInDown.delay(200 + i * 60).duration(450)}>
+                  <InsightCard insight={ins} />
+                </Animated.View>
+              ))}
+            </>
+          ) : null}
+
+          <SectionTitle>Recent bills</SectionTitle>
+          <Glass className="px-4 py-1">
+            {recent.map((b, i) => (
+              <View key={b.id} className={`flex-row items-center gap-3 py-3 ${i ? 'border-t border-stone-900/5' : ''}`}>
+                <IconBubble name={SOURCE_ICON[b.source] ?? 'receipt'} colors={['#FDBA74', '#F97316']} size={38} />
+                <View className="flex-1">
+                  <Text className="font-semibold text-ink" numberOfLines={1}>
+                    {b.customer_name ?? 'Walk-in customer'}
+                  </Text>
+                  <Text className="text-xs text-stone-500">
+                    #{b.bill_no} · {b.item_count} items · {timeAgo(b.created_at)}
+                  </Text>
+                </View>
+                <View className="items-end gap-1">
+                  <Text className="font-bold text-ink">{formatINR(b.total_paise)}</Text>
+                  <Chip label={b.payment_mode.toUpperCase()} tone={b.payment_mode === 'udhaar' ? 'credit' : 'paid'} />
+                </View>
+              </View>
+            ))}
+          </Glass>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+const SOURCE_ICON: Record<string, IconName> = { voice: 'mic', barcode: 'scan', parchi: 'parchi', manual: 'receipt' };
+
+function shortShop(name: string) {
+  return name.replace(/\s+Stores?$/i, '');
+}
+
+function HeroCard({ today, yesterday, bills, week }: { today: number; yesterday: number; bills: number; week: { day: number; totalPaise: number }[] }) {
+  const max = Math.max(1, ...week.map((d) => d.totalPaise));
+  const change = yesterday ? Math.round(((today - yesterday) / yesterday) * 100) : null;
+  return (
+    <LinearGradient colors={GRADIENTS.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 20, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', right: -40, top: -40, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+      <Text className="text-sm font-semibold text-white/80">Aaj ki bikri</Text>
+      <Text className="mt-1 text-[40px] font-extrabold tracking-tight text-white">{formatINR(today)}</Text>
+      <View className="mt-1 flex-row items-center gap-2">
+        {change !== null ? (
+          <View className="flex-row items-center gap-1 rounded-full bg-white/20 px-2.5 py-1">
+            <Icon name="trendUp" size={12} color="white" />
+            <Text className="text-xs font-bold text-white">
+              {change >= 0 ? '+' : ''}
+              {change}% kal se
+            </Text>
+          </View>
+        ) : null}
+        <Text className="text-xs font-medium text-white/80">{bills} bills</Text>
+      </View>
+
+      <View className="mt-5 h-20 flex-row items-end justify-between gap-2">
+        {week.map((d, i) => {
+          const last = i === week.length - 1;
+          return (
+            <View key={d.day} className="flex-1 items-center gap-1">
+              <View
+                style={{
+                  width: '100%',
+                  height: Math.max(6, (d.totalPaise / max) * 60),
+                  borderRadius: 8,
+                  backgroundColor: last ? '#FFFFFF' : 'rgba(255,255,255,0.35)',
+                }}
+              />
+              <Text className={`text-[10px] font-semibold ${last ? 'text-white' : 'text-white/70'}`}>{dayShort(d.day)}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </LinearGradient>
+  );
+}
+
+function QuickAction({ icon, label, colors, onPress }: { icon: IconName; label: string; colors: readonly [string, string, ...string[]]; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} className="flex-1">
+      <Glass radius={22} className="items-center gap-2 py-3" interactive>
+        <IconBubble name={icon} colors={colors} size={42} />
+        <Text className="text-xs font-semibold text-ink">{label}</Text>
+      </Glass>
+    </Press>
+  );
+}
+
+function StatCard(props: { icon: IconName; colors: readonly [string, string, ...string[]]; label: string; value: string; hint: string; tone: string; onPress: () => void }) {
+  return (
+    <Press onPress={props.onPress} className="flex-1">
+      <Glass className="gap-3 p-4" interactive>
+        <IconBubble name={props.icon} colors={props.colors} size={36} />
+        <View>
+          <Text className="text-xs font-semibold uppercase tracking-wide text-stone-500">{props.label}</Text>
+          <Text className="mt-0.5 text-2xl font-extrabold" style={{ color: props.tone }}>
+            {props.value}
+          </Text>
+          <Text className="text-xs text-stone-500">{props.hint}</Text>
+        </View>
+      </Glass>
+    </Press>
+  );
+}
+
+const INSIGHT_STYLE: Record<Insight['kind'], { icon: IconName; colors: readonly [string, string] }> = {
+  restock: { icon: 'warning', colors: ['#F59E0B', '#EA580C'] },
+  weekend: { icon: 'trendUp', colors: ['#7C3AED', '#4F46E5'] },
+  expiry: { icon: 'clock', colors: ['#E11D48', '#DB2777'] },
+  dead_stock: { icon: 'snow', colors: ['#0891B2', '#2563EB'] },
+  udhaar_risk: { icon: 'rupee', colors: ['#DC2626', '#F97316'] },
+};
+
+function InsightCard({ insight }: { insight: Insight }) {
+  const s = INSIGHT_STYLE[insight.kind];
+  return (
+    <Glass className="flex-row gap-3 p-4">
+      <IconBubble name={s.icon} colors={s.colors} size={40} />
+      <View className="flex-1">
+        <Text className="font-bold text-ink">{insight.title}</Text>
+        <Text className="mt-0.5 text-[13px] leading-5 text-stone-600">{insight.body}</Text>
+      </View>
+    </Glass>
+  );
+}
