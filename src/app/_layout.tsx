@@ -5,11 +5,18 @@ import { Stack } from 'expo-router/stack';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import * as SplashScreen from 'expo-splash-screen';
+
+import { AnimatedSplash } from '@/components/animated-splash';
 import { AppDrawer } from '@/components/app-drawer';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db/migrations';
 import { C } from '@/theme/colors';
+
+// Keep the native splash up until the animated one has mounted on top of it.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const theme = {
   ...DefaultTheme,
@@ -18,20 +25,22 @@ const theme = {
 
 export default function RootLayout() {
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded}>
-      <ThemeProvider value={theme}>
-        <StatusBar style="dark" />
-        <WebDeviceFrame>
-          <View style={{ flex: 1 }}>
+    <WebDeviceFrame>
+      <View style={{ flex: 1 }}>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded}>
+          <ThemeProvider value={theme}>
+            <StatusBar style="dark" />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="customer/[id]" options={{ animation: 'slide_from_right' }} />
             </Stack>
             <AppDrawer />
-          </View>
-        </WebDeviceFrame>
-      </ThemeProvider>
-    </SQLiteProvider>
+          </ThemeProvider>
+        </SQLiteProvider>
+        {/* outside the SQLite provider so it plays while the database opens */}
+        <AnimatedSplash />
+      </View>
+    </WebDeviceFrame>
   );
 }
 
@@ -41,7 +50,9 @@ export default function RootLayout() {
  */
 function WebDeviceFrame({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
-  if (Platform.OS !== 'web' || width < 700) return <>{children}</>;
+  // The server render has no window size; render the plain layout until hydration is done.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (Platform.OS !== 'web' || !hydrated || width < 700) return <>{children}</>;
 
   return (
     <View style={styles.stage}>
@@ -55,6 +66,8 @@ function WebDeviceFrame({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
+
+const noopSubscribe = () => () => {};
 
 const styles = StyleSheet.create({
   stage: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 56, padding: 24 },

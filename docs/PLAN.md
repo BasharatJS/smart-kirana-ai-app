@@ -95,7 +95,12 @@ portfolio piece that a client can try **in the browser with one click**, without
 - PDF receipt (`expo-print` HTML template, A4 + 58mm) → `expo-sharing`; web: download/print.
 - WhatsApp reminder: `https://wa.me/91XXXXXXXXXX?text=…` + UPI deep link + QR; templates in 3 languages.
 
-### M4 — AI: Voice-to-Bill & Parchi OCR
+### M4 — AI: Voice-to-Bill & Parchi OCR ✅
+- Done: `supabase/functions/ai-parse` (Gemini, JSON schema, model fallback, size + rate limits),
+  expo-audio recording on the Bill tab, parchi photo via expo-image-picker (`/parchi`), typed bills,
+  offline rule-based parser (`src/lib/bill-parser.ts`: Hinglish/Hindi/Marathi/English, Devanagari
+  transliteration, number words, units) used as fallback and for the demo samples, "AI understood"
+  banner with unmatched items on the bill editor. Animated splash + new app icon.
 - Supabase Edge Function `ai-parse` (Deno): receives audio/image (base64) + inventory/customer name lists, calls Gemini with a **response JSON schema**:
   `{ customer: {name, matched_id?}, items: [{name, qty, unit, matched_product_id?, price?}], payment_mode?, confidence }`.
 - Fuzzy match on device using `products.aliases` and `customers.nickname` as a second pass.
@@ -183,3 +188,13 @@ headers properly, and Expo Go links expire / need the Expo Go app — bad first 
 1. Supabase dashboard → SQL Editor → paste and run `supabase/migrations/0001_init.sql`.
 2. Copy `.env.example` to `.env.local` and fill the project URL and publishable key.
 3. The More tab shows "Database ready" once the tables exist.
+4. AI (M4): get a Gemini API key from Google AI Studio, then from the project folder:
+   ```
+   npx supabase login
+   npx supabase secrets set GEMINI_API_KEY=<your key> --project-ref <ref>
+   npx supabase functions deploy ai-parse --no-verify-jwt --project-ref <ref>
+   ```
+   `<ref>` is the part before `.supabase.co` in the project URL. Optional: `GEMINI_MODEL` secret to
+   pin a model. The key stays in Supabase; the app only ever talks to the function.
+   `--no-verify-jwt` is needed because the app calls it with the publishable key (no user login
+   yet); the function has its own size and per-IP rate limits. Switch to JWT once M6 adds login.

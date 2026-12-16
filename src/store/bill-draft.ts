@@ -14,6 +14,14 @@ export interface DraftItem {
 
 export type DraftPayMode = 'cash' | 'upi' | 'udhaar';
 
+/** What the AI (or offline parser) understood — shown as a banner on the bill editor. */
+export interface AiNote {
+  transcript: string;
+  engine: 'gemini' | 'offline';
+  unmatched: string[];
+  confidence: number | null;
+}
+
 interface BillDraft {
   items: DraftItem[];
   customerId: string | null;
@@ -23,6 +31,7 @@ interface BillDraft {
   paidNowPaise: number;
   source: BillSource;
   rawInput: string | null;
+  aiNote: AiNote | null;
 
   addProduct: (p: Pick<Product, 'id' | 'name' | 'unit' | 'price_paise' | 'stock_qty'>, qty?: number) => void;
   setQty: (key: string, qty: number) => void;
@@ -33,6 +42,7 @@ interface BillDraft {
   setPayMode: (m: DraftPayMode) => void;
   setPaidNow: (paise: number) => void;
   setSource: (s: BillSource) => void;
+  setAiNote: (note: AiNote | null) => void;
   reset: () => void;
 }
 
@@ -44,6 +54,7 @@ const EMPTY = {
   paidNowPaise: 0,
   source: 'manual' as BillSource,
   rawInput: null,
+  aiNote: null as AiNote | null,
 };
 
 /** Loose items (kg, l) step by half; packaged items by one. */
@@ -74,6 +85,7 @@ export const useBillDraft = create<BillDraft>((set) => ({
   setPayMode: (payMode) => set({ payMode, paidNowPaise: 0 }),
   setPaidNow: (paidNowPaise) => set({ paidNowPaise: Math.max(0, paidNowPaise) }),
   setSource: (source) => set({ source }),
+  setAiNote: (aiNote) => set({ aiNote, rawInput: aiNote?.transcript ?? null }),
   reset: () => set(EMPTY),
 }));
 

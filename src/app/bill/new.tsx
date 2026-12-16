@@ -73,7 +73,7 @@ export default function NewBill() {
         contentContainerClassName="gap-4 px-4"
         showsVerticalScrollIndicator={false}>
         <TopBar
-          subtitle={draft.source === 'barcode' ? t.newBill.subtitleBarcode : t.newBill.subtitle}
+          subtitle={draft.source === 'barcode' ? t.newBill.subtitleBarcode : draft.source === 'voice' ? t.billTab.title : draft.source === 'parchi' ? t.ai.parchiTitle : t.newBill.subtitle}
           title={t.newBill.title}
           fallback="/bill"
           right={
@@ -85,6 +85,36 @@ export default function NewBill() {
             </Press>
           }
         />
+
+        {draft.aiNote ? (
+          <Animated.View entering={FadeIn.duration(300)}>
+            <Glass className="gap-2 p-4">
+              <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center gap-1.5">
+                  <Icon name="sparkles" size={16} color="#7C3AED" />
+                  <Text className="font-bold text-violet-700">{t.ai.understood}</Text>
+                </View>
+                <View className="flex-row gap-1.5">
+                  {draft.aiNote.confidence !== null ? <Chip label={t.ai.confidence(Math.round(draft.aiNote.confidence * 100))} tone="paid" /> : null}
+                  <Chip label={draft.aiNote.engine === 'gemini' ? t.ai.gemini : t.ai.offline} tone="ai" />
+                </View>
+              </View>
+              {draft.aiNote.transcript ? <Text className="text-[15px] italic leading-6 text-ink">“{draft.aiNote.transcript}”</Text> : null}
+              {draft.aiNote.unmatched.length ? (
+                <View className="gap-1.5">
+                  <Text className="text-xs font-semibold text-amber-700">{t.ai.unmatched}</Text>
+                  <View className="flex-row flex-wrap gap-1.5">
+                    {draft.aiNote.unmatched.map((name) => (
+                      <Press key={name} onPress={() => setQuery(name)}>
+                        <Chip label={name} tone="warn" icon="search" />
+                      </Press>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+            </Glass>
+          </Animated.View>
+        ) : null}
 
         {/* Customer */}
         <Press onPress={() => setPickCustomer((v) => !v)} scaleTo={0.98}>
