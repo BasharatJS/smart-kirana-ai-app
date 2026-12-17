@@ -6,8 +6,10 @@ import { Glass } from './glass';
 import { Icon } from './icon';
 import { Press } from './press';
 
+export type BackFallback = '/' | '/bill' | '/khata' | '/stock' | '/more';
+
 /** Back button + title row for pushed (non-tab) screens. */
-export function BackButton({ fallback = '/' }: { fallback?: '/' | '/bill' | '/khata' }) {
+export function BackButton({ fallback = '/' }: { fallback?: BackFallback }) {
   return (
     <Press onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}>
       <Glass radius={22} className="h-11 w-11 items-center justify-center" interactive>
@@ -17,7 +19,7 @@ export function BackButton({ fallback = '/' }: { fallback?: '/' | '/bill' | '/kh
   );
 }
 
-export function TopBar({ title, subtitle, right, fallback }: { title: string; subtitle?: string; right?: ReactNode; fallback?: '/' | '/bill' | '/khata' }) {
+export function TopBar({ title, subtitle, right, fallback }: { title: string; subtitle?: string; right?: ReactNode; fallback?: BackFallback }) {
   return (
     <View className="mb-1 flex-row items-center gap-3">
       <BackButton fallback={fallback} />

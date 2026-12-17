@@ -14,6 +14,7 @@ import { Press } from '@/components/ui/press';
 import { Backdrop } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
 import { useT } from '@/i18n';
+import { AiConsentCard } from '@/components/ai-consent-card';
 import { applyToDraft, isAiAvailable, understandBill, uriToBase64, type AiInput } from '@/lib/ai';
 import { useAppStore } from '@/store/app-store';
 import { GRADIENTS } from '@/theme/colors';
@@ -30,6 +31,8 @@ export default function Parchi() {
   const lang = useAppStore((s) => s.uiLang);
   const [photo, setPhoto] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const aiConsent = useAppStore((s) => s.aiConsent);
+  const [askConsent, setAskConsent] = useState(false);
 
   const read = async (input: AiInput) => {
     setPhase({ kind: 'reading' });
@@ -48,6 +51,11 @@ export default function Parchi() {
   };
 
   const pick = async (from: 'camera' | 'library') => {
+    if (aiConsent !== 'yes') {
+      setAskConsent(true);
+      setPhase({ kind: 'error', message: t.legal.aiNeeded });
+      return;
+    }
     if (from === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
@@ -74,6 +82,7 @@ export default function Parchi() {
         contentContainerClassName="gap-4 px-4"
         showsVerticalScrollIndicator={false}>
         <TopBar subtitle={t.ai.parchiSubtitle} title={t.ai.parchiTitle} fallback="/bill" />
+        {aiConsent === null || (askConsent && aiConsent !== 'yes') ? <AiConsentCard /> : null}
 
         {/* Photo preview / scanner */}
         <Glass className="items-center gap-4 p-4">

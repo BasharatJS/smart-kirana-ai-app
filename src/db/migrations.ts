@@ -196,8 +196,19 @@ const MIGRATIONS: string[] = [
 export const DATABASE_NAME = 'dukaansaathi.db';
 export const DATABASE_VERSION = MIGRATIONS.length;
 
-/** Passed to <SQLiteProvider onInit>. Runs pending migrations using PRAGMA user_version. */
-export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
+let migrating: Promise<void> = Promise.resolve();
+
+/**
+ * Passed to <SQLiteProvider onInit>. Runs pending migrations using PRAGMA user_version.
+ * Calls are queued so two providers opening the database together can't start nested transactions.
+ */
+export function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
+  const run = migrating.then(() => migrate(db));
+  migrating = run.catch(() => {});
+  return run;
+}
+
+async function migrate(db: SQLiteDatabase): Promise<void> {
   // Must run outside a transaction to take effect.
   await db.execAsync('PRAGMA foreign_keys = ON;');
 

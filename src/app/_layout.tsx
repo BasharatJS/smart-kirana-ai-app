@@ -52,24 +52,32 @@ function WebDeviceFrame({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
   // The server render has no window size; render the plain layout until hydration is done.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  if (Platform.OS !== 'web' || !hydrated || width < 700) return <>{children}</>;
+  if (Platform.OS !== 'web') return <>{children}</>;
+  const framed = hydrated && width >= 700;
 
+  // Same tree in both modes, only styles and the side decoration change: remounting `children`
+  // would open the database twice at once and break the first-run migration.
   return (
-    <View style={styles.stage}>
-      <LinearGradient colors={['#1C1917', '#431407', '#1E1B4B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.side}>
-        <Text style={styles.brand}>DukaanSaathi AI</Text>
-        <Text style={styles.tag}>Smart Kirana & Udhaar Khata — offline-first, AI-powered.</Text>
-        <Text style={styles.small}>Expo SDK 58 · Expo Router · SQLite · Supabase · Gemini</Text>
-      </View>
-      <View style={styles.device}>{children}</View>
+    <View style={framed ? styles.stage : styles.fill}>
+      {framed ? <LinearGradient colors={['#1C1917', '#431407', '#1E1B4B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} /> : null}
+      {framed ? (
+        <View style={styles.side}>
+          <Text style={styles.brand}>DukaanSaathi AI</Text>
+          <Text style={styles.tag}>Smart Kirana & Udhaar Khata — offline-first, AI-powered.</Text>
+          <Text style={styles.small}>Expo SDK 58 · Expo Router · SQLite · Supabase · Gemini</Text>
+        </View>
+      ) : null}
+      <View style={framed ? styles.device : styles.fill}>{children}</View>
     </View>
   );
 }
 
 const noopSubscribe = () => () => {};
+const CLIP = 'clip' as 'hidden';
 
 const styles = StyleSheet.create({
+  // 'clip' (not 'hidden') so the browser can't scroll the frame sideways when an input gets focus.
+  fill: { flex: 1, overflow: CLIP },
   stage: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 56, padding: 24 },
   side: { maxWidth: 320, gap: 12 },
   brand: { color: 'white', fontSize: 36, fontWeight: '800', letterSpacing: -0.5 },
@@ -80,7 +88,7 @@ const styles = StyleSheet.create({
     height: '100%',
     maxHeight: 880,
     borderRadius: 40,
-    overflow: 'hidden',
+    overflow: CLIP,
     borderWidth: 10,
     borderColor: '#0C0A09',
     backgroundColor: C.cream,

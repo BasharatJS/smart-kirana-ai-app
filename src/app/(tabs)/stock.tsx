@@ -1,10 +1,13 @@
 import { FlashList } from '@shopify/flash-list';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadDemoButton } from '@/components/load-demo-button';
+import { AddButton } from '@/components/ui/add-button';
 import { Chip, EmptyState, IconBubble } from '@/components/ui/bits';
+import { Press } from '@/components/ui/press';
 import { Glass } from '@/components/ui/glass';
 import type { IconName } from '@/components/ui/icon';
 import { Backdrop, ScreenHeader, TAB_BAR_SPACE } from '@/components/ui/screen';
@@ -45,7 +48,7 @@ export default function Stock() {
 
   const header = (
     <View className="gap-4 pb-3">
-      <ScreenHeader menu subtitle={t.stock.subtitle(items.length, formatINR(value))} title={t.stock.title} />
+      <ScreenHeader menu subtitle={t.stock.subtitle(items.length, formatINR(value))} title={t.stock.title} right={<AddButton label={t.forms.newProduct} onPress={() => router.push('/product/edit')} />} />
       <SearchField value={search} onChangeText={setSearch} placeholder={t.stock.search} />
       <Segmented value={filter} onChange={setFilter} options={FILTERS} />
     </View>
@@ -89,6 +92,7 @@ function ProductRowView({ p, t }: { p: ProductRow; t: Strings }) {
   const qty = Number.isInteger(p.stock_qty) ? p.stock_qty : p.stock_qty.toFixed(1);
 
   return (
+    <Press scaleTo={0.98} onPress={() => router.push({ pathname: '/product/edit', params: { id: p.id } })}>
     <Glass className="gap-3 p-3.5">
       <View className="flex-row items-center gap-3">
         <IconBubble name={cat.icon} colors={cat.colors} size={42} />
@@ -117,5 +121,6 @@ function ProductRowView({ p, t }: { p: ProductRow; t: Strings }) {
         </View>
       ) : null}
     </Glass>
+    </Press>
   );
 }

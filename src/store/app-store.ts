@@ -10,8 +10,13 @@ import type { UiLang } from '@/i18n/strings';
  * screens read it with queries, and bump `dataVersion` after writes to refresh.
  * `uiLang` is persisted (SQLite kv-store on device, localStorage on web) so the app reopens in the chosen language.
  */
+/** DPDP-style consent for sending voice/photos to Gemini: null until the user chooses. */
+export type AiConsent = 'yes' | 'no' | null;
+
 interface AppState {
   uiLang: UiLang;
+  aiConsent: AiConsent;
+  setAiConsent: (c: AiConsent) => void;
   dataVersion: number;
   drawerOpen: boolean;
   setUiLang: (lang: UiLang) => void;
@@ -23,6 +28,8 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       uiLang: 'en',
+      aiConsent: null,
+      setAiConsent: (aiConsent) => set({ aiConsent }),
       dataVersion: 0,
       drawerOpen: false,
       setUiLang: (uiLang) => set({ uiLang }),
@@ -32,7 +39,7 @@ export const useAppStore = create<AppState>()(
     {
       name: 'dukaansaathi-ui',
       storage: createJSONStorage(() => (Platform.OS === 'web' ? window.localStorage : SQLiteStorage)),
-      partialize: (s) => ({ uiLang: s.uiLang }),
+      partialize: (s) => ({ uiLang: s.uiLang, aiConsent: s.aiConsent }),
     }
   )
 );

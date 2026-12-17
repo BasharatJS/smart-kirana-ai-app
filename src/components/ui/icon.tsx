@@ -48,6 +48,10 @@ const ICONS = {
   close: { ios: 'xmark', android: 'close', web: 'close' },
   settings: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
   link: { ios: 'arrow.up.right.square.fill', android: 'open_in_new', web: 'open_in_new' },
+  shield: { ios: 'lock.shield.fill', android: 'shield', web: 'shield' },
+  edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+  chart: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

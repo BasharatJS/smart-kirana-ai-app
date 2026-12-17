@@ -11,6 +11,7 @@ import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { Press } from '@/components/ui/press';
 import { Backdrop, ScreenHeader, TAB_BAR_SPACE } from '@/components/ui/screen';
+import { AddButton } from '@/components/ui/add-button';
 import { SearchField } from '@/components/ui/search-field';
 import { getShop, listCustomers } from '@/db/queries';
 import type { Customer } from '@/db/types';
@@ -33,7 +34,7 @@ export default function Khata() {
 
   const header = (
     <View className="gap-4 pb-3">
-      <ScreenHeader menu subtitle={t.khata.subtitle} title={t.khata.title} />
+      <ScreenHeader menu subtitle={t.khata.subtitle} title={t.khata.title} right={<AddButton label={t.forms.newCustomer} onPress={() => router.push('/customer/edit')} />} />
       <LinearGradient colors={GRADIENTS.khata} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 18 }}>
         <Text className="text-sm font-semibold text-white/85">{t.khata.totalDue}</Text>
         <Text className="mt-1 text-4xl font-extrabold text-white">{formatINR(total)}</Text>

@@ -97,6 +97,8 @@ export function AppDrawer() {
     },
     { icon: 'khata', label: t.drawer.khata, colors: GRADIENTS.khata as unknown as [string, string], href: '/khata', match: '/khata' },
     { icon: 'stock', label: t.drawer.stock, colors: ['#38BDF8', '#2563EB'], href: '/stock', match: '/stock' },
+    { icon: 'chart', label: t.ins.title, colors: ['#34D399', '#059669'], href: '/insights', match: '/insights' },
+    { icon: 'shield', label: t.legal.privacy, colors: ['#A78BFA', '#7C3AED'], href: '/privacy', match: '/privacy' },
     { icon: 'settings', label: t.drawer.settings, colors: ['#78716C', '#44403C'], href: '/more', match: '/more' },
   ];
 

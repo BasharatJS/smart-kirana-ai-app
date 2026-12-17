@@ -69,7 +69,7 @@ export default function Home() {
           <Animated.View entering={FadeInDown.delay(80).duration(500)} style={{ flexDirection: 'row', gap: 12 }}>
             <QuickAction icon="mic" label={t.home.voiceBill} colors={GRADIENTS.hero} onPress={() => router.push('/bill')} />
             <QuickAction icon="scan" label={t.home.scan} colors={GRADIENTS.stock} onPress={() => router.push('/scan')} />
-            <QuickAction icon="parchi" label={t.home.parchi} colors={GRADIENTS.ai} onPress={() => router.push('/bill')} />
+            <QuickAction icon="parchi" label={t.home.parchi} colors={GRADIENTS.ai} onPress={() => router.push('/parchi')} />
             <QuickAction icon="whatsapp" label={t.home.udhaar} colors={GRADIENTS.khata} onPress={() => router.push('/khata')} />
           </Animated.View>
 
@@ -96,7 +96,7 @@ export default function Home() {
 
           {insights.length ? (
             <>
-              <SectionTitle action={<Chip label={t.home.aiBadge} tone="ai" icon="sparkles" />}>{t.home.tips}</SectionTitle>
+              <SectionTitle action={<Press onPress={() => router.push('/insights')} aria-label={t.ins.seeAll}><Chip label={t.ins.seeAll} tone="ai" icon="sparkles" /></Press>}>{t.home.tips}</SectionTitle>
               {insights.slice(0, 4).map((ins, i) => (
                 <Animated.View key={ins.id} entering={FadeInDown.delay(200 + i * 60).duration(450)}>
                   <InsightCard insight={ins} />

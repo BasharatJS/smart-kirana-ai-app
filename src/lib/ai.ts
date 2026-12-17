@@ -6,6 +6,7 @@ import type { Customer, Product, Unit } from '@/db/types';
 import { matchProduct, parseBillText, toProductQty, type MatchCustomer, type MatchProduct, type ParsedBill, type ParsedPayMode } from '@/lib/bill-parser';
 import { toPaise } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
+import { useAppStore } from '@/store/app-store';
 import { useBillDraft } from '@/store/bill-draft';
 
 export type AiMode = 'voice' | 'parchi' | 'text';
@@ -26,6 +27,13 @@ export interface AiOutcome {
 }
 
 export const isAiAvailable = supabase !== null;
+
+/** Thrown for voice/photo when the user has not allowed sending data to Gemini. */
+export class AiConsentError extends Error {
+  constructor() {
+    super('AI consent not given');
+  }
+}
 
 async function inventory(db: SQLiteDatabase) {
   const [products, customers] = await Promise.all([
@@ -101,6 +109,12 @@ export async function understandBill(db: SQLiteDatabase, input: AiInput): Promis
   if (!supabase) {
     if (input.mode === 'text') return offline();
     throw new Error('AI is not configured (Supabase keys missing)');
+  }
+
+  // Nothing leaves the phone without consent (checked here, not only in the UI).
+  if (useAppStore.getState().aiConsent !== 'yes') {
+    if (input.mode === 'text') return offline();
+    throw new AiConsentError();
   }
 
   try {

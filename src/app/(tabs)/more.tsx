@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
@@ -5,6 +6,7 @@ import { Linking, Platform, Text, View } from 'react-native';
 import { LanguagePicker } from '@/components/language-picker';
 import { LoadDemoButton } from '@/components/load-demo-button';
 import { Avatar, Chip, IconBubble, SectionTitle } from '@/components/ui/bits';
+import { ConfirmAction } from '@/components/ui/form';
 import { Glass, HAS_LIQUID_GLASS } from '@/components/ui/glass';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Press } from '@/components/ui/press';
@@ -16,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/i18n';
 import type { Strings } from '@/i18n/strings';
 import { useAppStore } from '@/store/app-store';
+import { useBillDraft } from '@/store/bill-draft';
 import { C } from '@/theme/colors';
 
 type CloudState = 'off' | 'checking' | 'ready' | 'schema-missing' | 'offline';
@@ -24,6 +27,9 @@ export default function More() {
   const db = useSQLiteContext();
   const t = useT();
   const bumpData = useAppStore((s) => s.bumpData);
+  const aiConsent = useAppStore((s) => s.aiConsent);
+  const setAiConsent = useAppStore((s) => s.setAiConsent);
+  const [deleted, setDeleted] = useState(false);
   const { data } = useDbQuery(async (d) => ({ shop: await getShop(d), stats: await getDashboardStats(d) }));
   const cloud = useCloudStatus();
   const shop = data?.shop;
@@ -55,18 +61,39 @@ export default function More() {
           {t.more.demoBody} {data?.stats.demoMode ? t.more.demoLoaded : ''}
         </Text>
         <LoadDemoButton label={data?.stats.demoMode ? t.more.resetDemo : t.common.loadDemo} />
-        <Press
-          onPress={async () => {
+      </Glass>
+
+      <SectionTitle>{t.legal.privacySection}</SectionTitle>
+      <Row
+        icon="sparkles"
+        colors={['#A78BFA', '#7C3AED']}
+        title={t.legal.aiSetting}
+        body={aiConsent === 'yes' ? t.legal.aiOn : t.legal.aiOff}
+        right={
+          <Press onPress={() => setAiConsent(aiConsent === 'yes' ? 'no' : 'yes')} aria-label={aiConsent === 'yes' ? t.legal.turnOff : t.legal.turnOn}>
+            <Chip label={aiConsent === 'yes' ? t.legal.turnOff : t.legal.turnOn} tone={aiConsent === 'yes' ? 'neutral' : 'ai'} />
+          </Press>
+        }
+      />
+      <Press onPress={() => router.push('/privacy')}>
+        <Row icon="shield" colors={['#34D399', '#059669']} title={t.legal.privacy} body={t.legal.noTracking} right={<Icon name="chevron" size={16} color={C.muted} />} />
+      </Press>
+      <Glass className="gap-2 p-4">
+        {deleted ? <Text className="text-center font-semibold text-green-700">{t.legal.deleted}</Text> : null}
+        <ConfirmAction
+          label={t.legal.deleteTitle}
+          body={t.legal.deleteBody}
+          confirmLabel={t.legal.deleteConfirm}
+          cancelLabel={t.forms.cancel}
+          onConfirm={async () => {
             await wipeData(db);
-            await db.runAsync(`DELETE FROM settings WHERE key = 'demo_mode'`);
+            await db.runAsync(`DELETE FROM settings`);
+            useBillDraft.getState().reset();
+            setAiConsent(null);
+            setDeleted(true);
             bumpData();
           }}
-          className="mt-2">
-          <View className="flex-row items-center justify-center gap-2 rounded-2xl border border-red-500/30 py-3">
-            <Icon name="trash" size={16} color={C.credit} />
-            <Text className="font-semibold text-red-600">{t.more.clearAll}</Text>
-          </View>
-        </Press>
+        />
       </Glass>
 
       <SectionTitle>{t.more.about}</SectionTitle>

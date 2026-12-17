@@ -108,7 +108,13 @@ portfolio piece that a client can try **in the browser with one click**, without
 - Parchi: `expo-camera` takePicture / `expo-image-picker` (web: file input) → same review screen.
 - Demo mode: canned responses for the bundled sample clips/photos when there's no backend.
 
-### M5 — Insights & notifications
+### M5 — Insights & notifications 🟡 (mostly done)
+- Done: Insights screen (`/insights`) — Galla Band day-end summary with WhatsApp share, restock list
+  from 15-day sales speed with order quantity, explainable Udhaar risk score (limit use, days since last
+  payment, growing udhaar), festival plan matched to stock (`src/lib/festivals.ts`, dates checked yearly).
+  Also closed M2 gaps: add/edit/remove customer, add/edit/remove product, stock in and stock count fix.
+- Left: `expo-notifications` morning alert (needs the APK build to test properly) and Gemini rewriting
+  insights in the shopkeeper's language (needs an `ai-parse` update and redeploy).
 - Local analytics SQL: 15-day velocity per product, days-of-stock-left, dead stock (no sale in 30 days), expiry within N days.
 - Gemini turns the numbers into short Hinglish/Marathi advice ("Aaj Friday hai, weekend ke liye doodh 20% badha lein") cached in `ai_insights`.
 - `expo-notifications` local morning alert (native only; web shows in-app banner).
@@ -183,7 +189,21 @@ headers properly, and Expo Go links expire / need the Expo Go app — bad first 
   email OTP (free, built into Supabase) is enough for anyone who wants to try cloud backup. Phone OTP
   via MSG91 is switched on only for a real client deployment, after DLT approval.
 
-## 7. Supabase setup (one-time)
+## 7. Privacy & security checklist (India DPDP Act)
+
+- AI consent: voice/photo go to Gemini only after "Allow AI" (checked in `src/lib/ai.ts`, not only the UI);
+  turn off any time in More → Privacy & data. Typed bills stay on the device without consent.
+- Privacy Policy screen (`/privacy`), linked from More, the drawer and the consent card. Add it to the
+  signup screen in M6, and give it a public URL (needed for the Play Store listing).
+- "Delete all my data" (More) wipes every table, settings and consent, with an explicit confirm step.
+  Customers can be removed (personal details erased) once their udhaar is settled.
+- No analytics, ads, cookies, pixels or location. Keep it that way, or add a consent screen first.
+- Supabase: RLS on every table (owner-only via `owns_shop`), no roles to self-promote, no storage
+  buckets. `ai-parse` is public until M6 adds login → then deploy without `--no-verify-jwt` and add
+  account deletion (auth user + cloud rows) next to "Delete all my data".
+- No payments in the app, so charges/refund policy pages are not needed. Add them if a paid plan comes.
+
+## 8. Supabase setup (one-time)
 
 1. Supabase dashboard → SQL Editor → paste and run `supabase/migrations/0001_init.sql`.
 2. Copy `.env.example` to `.env.local` and fill the project URL and publishable key.

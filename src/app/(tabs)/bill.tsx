@@ -15,6 +15,7 @@ import { DEMO_VOICE_SAMPLES } from '@/db/seed/pune-demo-data';
 import type { Lang } from '@/db/types';
 import { useT } from '@/i18n';
 import { useAppStore } from '@/store/app-store';
+import { AiConsentCard } from '@/components/ai-consent-card';
 import { applyToDraft, understandBill, uriToBase64, type AiInput } from '@/lib/ai';
 import { useBillDraft } from '@/store/bill-draft';
 import { GRADIENTS } from '@/theme/colors';
@@ -46,6 +47,8 @@ export default function Bill() {
   const [typed, setTyped] = useState('');
   const autoStop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const aiConsent = useAppStore((s) => s.aiConsent);
+  const [askConsent, setAskConsent] = useState(false);
 
   const run = async (input: AiInput) => {
     setPhase({ kind: 'thinking' });
@@ -65,6 +68,11 @@ export default function Bill() {
   };
 
   const startRecording = async () => {
+    if (aiConsent !== 'yes') {
+      setAskConsent(true);
+      setPhase({ kind: 'error', message: t.legal.aiNeeded });
+      return;
+    }
     const perm = await requestRecordingPermissionsAsync().catch(() => null);
     if (!perm?.granted) {
       setPhase({ kind: 'error', message: Platform.OS === 'web' && !window.isSecureContext ? t.ai.micWeb : t.ai.micDenied });
@@ -108,6 +116,7 @@ export default function Bill() {
 
   return (
     <Screen menu subtitle={t.billTab.subtitle} title={t.billTab.title}>
+      {aiConsent === null || (askConsent && aiConsent !== 'yes') ? <AiConsentCard /> : null}
       <Glass className="items-center gap-5 px-5 pb-6 pt-7">
         <MicOrb active={recording} busy={thinking} onPress={() => (recording ? stopRecording() : thinking ? undefined : startRecording())} />
         <View className="items-center gap-1">

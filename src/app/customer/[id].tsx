@@ -51,11 +51,18 @@ export default function CustomerDetail() {
       subtitle={c.area ?? t.customer.fallback}
       title={c.nickname ?? c.name}
       right={
-        <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/khata'))}>
-          <Glass radius={22} className="h-11 w-11 items-center justify-center" interactive>
-            <Icon name="back" size={20} />
-          </Glass>
-        </Press>
+        <View className="flex-row gap-2">
+          <Press onPress={() => router.push({ pathname: '/customer/edit', params: { id: c.id } })} aria-label={t.forms.editCustomer}>
+            <Glass radius={22} className="h-11 w-11 items-center justify-center" interactive>
+              <Icon name="edit" size={18} />
+            </Glass>
+          </Press>
+          <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/khata'))}>
+            <Glass radius={22} className="h-11 w-11 items-center justify-center" interactive>
+              <Icon name="back" size={20} />
+            </Glass>
+          </Press>
+        </View>
       }>
       <LinearGradient colors={owes ? GRADIENTS.khata : GRADIENTS.stock} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 20 }}>
         <View className="flex-row items-center gap-3">
@@ -116,6 +123,7 @@ export default function CustomerDetail() {
       </Glass>
 
       <SectionTitle>{t.customer.history(data.ledger.length)}</SectionTitle>
+      {data.ledger.length ? (
       <Glass className="px-4 py-1">
         {data.ledger.map((e, i) => {
           const credit = e.type === 'credit';
@@ -141,6 +149,7 @@ export default function CustomerDetail() {
           );
         })}
       </Glass>
+      ) : null}
     </Screen>
   );
 }
