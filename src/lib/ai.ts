@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { Customer, Product, Unit } from '@/db/types';
-import { matchProduct, parseBillText, type MatchCustomer, type MatchProduct, type ParsedBill, type ParsedPayMode } from '@/lib/bill-parser';
+import { matchProduct, parseBillText, toProductQty, type MatchCustomer, type MatchProduct, type ParsedBill, type ParsedPayMode } from '@/lib/bill-parser';
 import { toPaise } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useBillDraft } from '@/store/bill-draft';
@@ -66,11 +66,13 @@ function fromGemini(r: GeminiReply, products: MatchProduct[], customers: MatchCu
   const byId = new Map(products.map((p) => [p.id, p]));
   const items = (r.items ?? []).map((it) => {
     const p = (it.product_id && byId.get(it.product_id)) || matchProduct(it.name, products);
+    const said = (it.unit as Unit | undefined) ?? null;
+    const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
     return {
       name: p?.name ?? it.name,
       productId: p?.id ?? null,
-      qty: Number(it.qty) > 0 ? Number(it.qty) : 1,
-      unit: (it.unit as Unit) ?? p?.unit ?? null,
+      qty: p ? toProductQty(qty, said, p.unit, p.name) : qty,
+      unit: p?.unit ?? said,
       pricePaise: it.price ? toPaise(it.price) : null,
     };
   });

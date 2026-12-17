@@ -206,12 +206,39 @@ function findProducts(seg: string, products: MatchProduct[]) {
 }
 
 /** Converts a spoken quantity into the product's own unit (500 g of a kg item → 0.5). */
-export function toProductQty(qty: number, said: Unit | null, productUnit: Unit) {
+const BASE: Partial<Record<Unit, { dim: 'w' | 'v'; f: number }>> = {
+  g: { dim: 'w', f: 1 },
+  kg: { dim: 'w', f: 1000 },
+  ml: { dim: 'v', f: 1 },
+  l: { dim: 'v', f: 1000 },
+};
+
+/** Pack size from a product name: "Aashirvaad Atta 5kg" → 5000 g, "Tata Tea Gold 250g" → 250 g. */
+export function packSize(name: string): { dim: 'w' | 'v'; base: number } | null {
+  const m = name.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|grams?|l|ltr|litres?|liters?|ml)\b/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  const u = m[2];
+  const unit: Unit = u.startsWith('k') ? 'kg' : u === 'ml' ? 'ml' : u.startsWith('l') ? 'l' : 'g';
+  const b = BASE[unit]!;
+  return { dim: b.dim, base: n * b.f };
+}
+
+/**
+ * Converts what the customer said into the product's own selling unit.
+ * Loose items convert g↔kg / ml↔l; packed items divide by the pack size from the name,
+ * so "5 kilo atta" with "Aashirvaad Atta 5kg" is 1 pack, not 5.
+ */
+export function toProductQty(qty: number, said: Unit | null, productUnit: Unit, productName = '') {
   if (!said || said === productUnit) return qty;
-  if (said === 'g' && productUnit === 'kg') return qty / 1000;
-  if (said === 'ml' && productUnit === 'l') return qty / 1000;
-  if (said === 'kg' && productUnit === 'g') return qty * 1000;
-  if (said === 'l' && productUnit === 'ml') return qty * 1000;
+  const s = BASE[said];
+  const p = BASE[productUnit];
+  if (s && p) return s.dim === p.dim ? (qty * s.f) / p.f : qty;
+  if (s) {
+    const pack = packSize(productName);
+    if (pack && pack.dim === s.dim) return Math.max(1, Math.round((qty * s.f) / pack.base));
+  }
+  if (said === 'dozen' && (productUnit === 'pc' || productUnit === 'pack')) return qty * 12;
   return qty;
 }
 
@@ -259,7 +286,7 @@ export function parseBillText(text: string, products: MatchProduct[], customers:
       }
       prevId = h.p.id;
       const { qty, unit } = qtyBefore(between);
-      add({ name: h.p.name, productId: h.p.id, qty: toProductQty(qty, unit, h.p.unit), unit: h.p.unit, pricePaise: null });
+      add({ name: h.p.name, productId: h.p.id, qty: toProductQty(qty, unit, h.p.unit, h.p.name), unit: h.p.unit, pricePaise: null });
       prevEnd = h.at + h.len;
     }
   }
